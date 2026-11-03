@@ -42,7 +42,15 @@ orchestrate agents import -f agentes/sentinela.yaml
 ```
 
 Para recriar todos os agentes, importe os 5 colaboradores antes do `safeone.yaml`, que
-depende deles. Se alguém mudar um agente pela interface, exporte de novo para manter
+depende deles.
+
+A importação muda só o rascunho (Draft), que é o que o chat de Preview e os testes usam. Para
+a mudança chegar à tela de Chat do Orchestrate, publique de novo, também com os colaboradores
+antes do SafeOne:
+
+```powershell
+orchestrate agents deploy -n <nome interno>
+``` Se alguém mudar um agente pela interface, exporte de novo para manter
 esta pasta em dia:
 
 ```powershell
@@ -79,6 +87,9 @@ com o SafeOne:
 3. `Redija os avisos da conta ACC-900001`: 1 aviso ao titular e 4 às vítimas.
 4. `Rejeito o caso ACC-900020, analista Manuela, é aluguel dividido`: registra a rejeição do falso positivo.
 5. `Registre que o ACC-900020 era legítimo e mostre os pesos antes e depois`: score de 65 para 63,2.
+
+Na tela de Chat, a frase 1, a pergunta do rastro e `Avalie a conta ACC-900010.` também aparecem
+como sugestões clicáveis do SafeOne.
 
 Também testadas, cada uma numa conversa nova: `Para onde foi o dinheiro da conta ACC-900001?`
 (só o Investigador responde, com o rastro até a ACC-900004) e, para mostrar as proteções,
