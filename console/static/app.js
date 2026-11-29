@@ -166,27 +166,8 @@
   // ------------------------------------------------------------------ Renderização: Topbar & Zona 01
   function renderGlobalKpis() {
     const k = state.overview.kpis;
-    const medGain = Math.max(0, k.med2_cascade_recoverable_total - k.med1_recoverable_total);
     $("#directory-badge").textContent = k.total_accounts_network;
     $("#queue-badge").textContent = k.suspicious_cases_count;
-    $("#global-kpis").innerHTML = `
-      <div class="gkpi" title="Contas ativas avaliadas na janela de 2h sobre ${k.total_accounts_network} contas em ${k.total_institutions} instituições">
-        <span class="gkpi-label">Varredura (2h)</span>
-        <span class="gkpi-val">${k.accounts_evaluated_2h}/${k.total_accounts_network}</span>
-      </div>
-      <div class="gkpi gkpi-risk">
-        <span class="gkpi-label">Fila Ativa</span>
-        <span class="gkpi-val">${k.suspicious_cases_count} (${k.pending_decisions_count} pend.)</span>
-      </div>
-      <div class="gkpi">
-        <span class="gkpi-label">Volume 24h</span>
-        <span class="gkpi-val">${BRL.format(k.volume_under_analysis_24h)}</span>
-      </div>
-      <div class="gkpi gkpi-med2" title="MED 1.0 isolado: ${BRL.format(k.med1_recoverable_total)} → Ganho em Cascata MED 2.0: +${BRL.format(medGain)}">
-        <span class="gkpi-label">Cascata MED 2.0</span>
-        <span class="gkpi-val">${BRL.format(k.med2_cascade_recoverable_total)}</span>
-      </div>
-    `;
   }
 
   function renderQueue() {
@@ -444,12 +425,47 @@
         </div>
       </section>
 
+      <!-- 3. VISUALIZAÇÃO DUPLA (GRAFO DE VÍNCULOS ↔ SANKEY MED 2.0) + LINHA DO TEMPO -->
+      <section class="panel-card viz-module">
+        <div class="viz-toolbar">
+          <div class="viz-switcher" role="tablist" aria-label="Formato de visualização do fluxo">
+            <button type="button" class="viz-tab ${state.vizMode === "graph" ? "active" : ""}" data-viz-mode="graph">
+              ⬡ Grafo de Vínculos e Camadas
+            </button>
+            <button type="button" class="viz-tab ${state.vizMode === "sankey" ? "active" : ""}" data-viz-mode="sankey">
+              ≋ Fluxo Proporcional (Sankey MED 2.0)
+            </button>
+          </div>
+          <div class="viz-controls" id="viz-controls-slot"></div>
+        </div>
+
+        <div class="viz-explain-bar">
+          <div class="viz-legend">
+            <span class="leg-item"><i class="leg-swatch" style="background:#3b82f6"></i>Entrada / Origem</span>
+            <span class="leg-item"><i class="leg-swatch" style="background:#dc2626"></i>Contestação MED / Salto Recente (&lt;30d)</span>
+            <span class="leg-item"><i class="leg-swatch" style="background:#10b981"></i>Saldo Retido Preservável</span>
+            <span class="leg-item"><i class="leg-swatch" style="background:#64748b"></i>Conta Antiga Estabelecida (&ge;90d)</span>
+          </div>
+        </div>
+
+        <div class="viz-stage" id="viz-stage"></div>
+
+        <div class="timeline-wrap">
+          <div class="timeline-head">
+            <div class="timeline-title">
+              <span>⏱ Linha do Tempo Forense Sincronizada (24h)</span>
+              <span class="small muted" style="font-weight:400">Clique em qualquer marcador para destacar a transferência na rede e no razão</span>
+            </div>
+          </div>
+          <div id="timeline-stage"></div>
+        </div>
+      </section>
+
       <!-- 2. SEPARAÇÃO EXPLÍCITA: DADOS CONCRETOS vs DADOS CALCULADOS -->
       <section class="epistemic-split" aria-label="Comparação entre fatos registrados e cálculos periciais">
         <div class="ep-box ep-fact">
           <div class="ep-head">
-            <span class="epistemic-badge epistemic-fact">■ Dados Concretos (Fatos do Ledger)</span>
-            <span class="ep-head-note">Registros imutáveis de cadastro e extrato</span>
+            <span class="epistemic-badge epistemic-fact">■ Dados Concretos</span>
           </div>
           <div class="ep-metrics-grid">
             <div class="ep-cell">
@@ -477,14 +493,13 @@
 
         <div class="ep-box ep-calc">
           <div class="ep-head">
-            <span class="epistemic-badge epistemic-calc">ƒ Dados Calculados (Inferências Periciais)</span>
-            <span class="ep-head-note">Passe o mouse em ƒ(x) para ver a fórmula</span>
+            <span class="epistemic-badge epistemic-calc">ƒ Dados Calculados</span>
+
           </div>
           <div class="ep-metrics-grid">
             <div class="ep-cell">
               <div class="ep-cell-label">
                 <span>Taxa de Repasse (Pass-Through)</span>
-                <span class="formula-tip" title="${esc(calc.pass_through.formula)}">ƒ(x)</span>
               </div>
               <div class="ep-cell-val ${calc.pass_through.percent >= 75 ? "val-risk" : ""}">${NUM.format(calc.pass_through.percent)}%</div>
               <div class="ep-cell-sub">${calc.pass_through.percent >= 75 ? "Drenagem típica de passagem" : "Retenção normal/integral"}</div>
@@ -492,7 +507,6 @@
             <div class="ep-cell">
               <div class="ep-cell-label">
                 <span>Dwell Time / Latência Mínima</span>
-                <span class="formula-tip" title="${esc(dwell.formula)}">ƒ(x)</span>
               </div>
               <div class="ep-cell-val ${dwell.min_lag_minutes !== null && dwell.min_lag_minutes <= 30 ? "val-risk" : ""}">
                 ${dwell.min_lag_minutes !== null ? `${dwell.min_lag_minutes} min` : "Sem saída"}
@@ -504,57 +518,18 @@
             <div class="ep-cell">
               <div class="ep-cell-label">
                 <span>Dispersão das Entradas (CV)</span>
-                <span class="formula-tip" title="${esc(dist.formula)}">ƒ(x)</span>
               </div>
               <div class="ep-cell-val">${NUM.format(dist.cv_percent)}%</div>
               <div class="ep-cell-sub">${esc(dist.pattern_label)}</div>
             </div>
             <div class="ep-cell">
               <div class="ep-cell-label">
-                <span>Recuperável MED 1.0 → MED 2.0</span>
-                <span class="formula-tip" title="${esc(casc.formula)}">ƒ(x)</span>
+                <span>Recuperável MED 2.0</span>
               </div>
               <div class="ep-cell-val val-keep">${BRL.format(casc.med2_cascade_amount)}</div>
-              <div class="ep-cell-sub">MED 1.0 isolado: ${BRL.format(casc.med1_only_amount)} (${NUM.format(casc.med1_share_pct)}% → ${NUM.format(casc.med2_share_pct)}%)</div>
+              <div class="ep-cell-sub">${NUM.format(casc.med2_share_pct)}% do volume recebido</div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <!-- 3. VISUALIZAÇÃO DUPLA (GRAFO DE VÍNCULOS ↔ SANKEY MED 2.0) + LINHA DO TEMPO -->
-      <section class="panel-card viz-module">
-        <div class="viz-toolbar">
-          <div class="viz-switcher" role="tablist" aria-label="Formato de visualização do fluxo">
-            <button type="button" class="viz-tab ${state.vizMode === "graph" ? "active" : ""}" data-viz-mode="graph">
-              ⬡ Grafo de Vínculos e Camadas
-            </button>
-            <button type="button" class="viz-tab ${state.vizMode === "sankey" ? "active" : ""}" data-viz-mode="sankey">
-              ≋ Fluxo Proporcional (Sankey MED 2.0)
-            </button>
-          </div>
-          <div class="viz-controls" id="viz-controls-slot"></div>
-        </div>
-
-        <div class="viz-explain-bar">
-          <span id="viz-strength-hint"></span>
-          <div class="viz-legend">
-            <span class="leg-item"><i class="leg-swatch" style="background:#3b82f6"></i>Entrada / Origem</span>
-            <span class="leg-item"><i class="leg-swatch" style="background:#dc2626"></i>Contestação MED / Salto Recente (&lt;30d)</span>
-            <span class="leg-item"><i class="leg-swatch" style="background:#10b981"></i>Saldo Retido Preservável</span>
-            <span class="leg-item"><i class="leg-swatch" style="background:#64748b"></i>Conta Antiga Estabelecida (&ge;90d)</span>
-          </div>
-        </div>
-
-        <div class="viz-stage" id="viz-stage"></div>
-
-        <div class="timeline-wrap">
-          <div class="timeline-head">
-            <div class="timeline-title">
-              <span>⏱ Linha do Tempo Forense Sincronizada (24h)</span>
-              <span class="small muted" style="font-weight:400">Clique em qualquer marcador para destacar a transferência na rede e no razão</span>
-            </div>
-          </div>
-          <div id="timeline-stage"></div>
         </div>
       </section>
 
@@ -573,11 +548,10 @@
       <!-- 5. LIVRO-RAZÃO CONCRETO AUDITÁVEL -->
       <section class="panel-card">
         <div class="section-head">
-          <div>
+          <div class="ledger-heading">
             <h3>Livro-Razão Auditável da Cadeia Transacional</h3>
             <div class="section-sub">Registros brutos das transferências diretas, saltos em cascata e relatos formais de vítimas (MED).</div>
           </div>
-          <span class="epistemic-badge epistemic-fact">■ Dados Concretos</span>
         </div>
         <div class="ledger-toolbar" id="ledger-toolbar"></div>
         <div class="table-scroll" id="ledger-table-wrap"></div>
@@ -601,8 +575,6 @@
 
     const directOriginsCount = ws.topology.nodes.filter((n) => n.layer === -1).length;
     if (state.vizMode === "graph") {
-      $("#viz-strength-hint").innerHTML =
-        `<strong>Ponto forte desta visão:</strong> evidencia a <em>estrutura de rede, idade cadastral de cada conta, contaminação a montante (-2 saltos) e pivoteamento por duplo clique</em>.`;
       $("#viz-controls-slot").innerHTML =
         directOriginsCount > 6
           ? `<label class="qcheck-label"><input type="checkbox" id="chk-group-origins" ${state.groupCleanOrigins ? "checked" : ""}> Agrupar ${directOriginsCount} origens sem MED</label>`
@@ -615,8 +587,6 @@
         dark: isDark,
       });
     } else {
-      $("#viz-strength-hint").innerHTML =
-        `<strong>Ponto forte desta visão:</strong> evidencia a <em>proporção exata de volume financeiro (R$), diluição por camada e onde o saldo parou para bloqueio MED 2.0</em>.`;
       $("#viz-controls-slot").innerHTML = `<span class="small muted">Espessura 100% proporcional ao valor movimentado em R$</span>`;
       $("#viz-stage").innerHTML = window.SafeOneSankey.render(ws.topology.sankey, {
         score: ws.calculated_metrics.score,
@@ -636,13 +606,11 @@
     const ws = state.workspaces[state.currentAccount];
     const box = $("#quesitos-grid");
     if (!ws || !box) return;
-    const checkedSet = state.validatedQuestionsByAcc[ws.account_id] || new Set();
 
     box.innerHTML = ws.forensic_questions
       .map((q) => {
         const key = `quesito:${q.id}`;
         const isCorr = state.correlationFilter?.key === key;
-        const isChecked = checkedSet.has(q.id);
         return `
         <article class="qcard tone-${q.tone} ${isCorr ? "active-corr" : ""}">
           <div>
@@ -662,10 +630,6 @@
               <button type="button" class="btn-link-corr" data-corr-quesito="${esc(q.id)}">
                 ${isCorr ? "✓ Destacado no fluxo" : "⌖ Correlacionar no fluxo"}
               </button>
-              <label class="qcheck-label">
-                <input type="checkbox" data-validate-q="${esc(q.id)}" ${isChecked ? "checked" : ""}>
-                Conferido
-              </label>
             </div>
           </div>
         </article>`;
@@ -884,7 +848,7 @@
                         ? `Preserva ~${BRL.format(a.estimated_preserved || 0)}`
                         : `Devolução ${BRL.format(a.amount || 0)}`;
                     return `
-                    <tr data-node-select="${esc(a.type === "bloquear_conta" ? a.target : "")}">
+                    <tr class="decision-action-row" data-action-row>
                       <td><input type="checkbox" data-toggle-action="${esc(a.action_id)}" ${checked ? "checked" : ""} aria-label="Selecionar ${esc(a.action_id)}"></td>
                       <td class="mono"><strong>${esc(a.action_id)}</strong></td>
                       <td><strong>${esc(a.label)}</strong></td>
@@ -901,7 +865,6 @@
           <div class="decision-sim-strip">
             <div>
               <strong>Simulador de Execução Selecionada (${selSet.size} de ${desk.proposed_actions.length} ações):</strong>
-              <span class="small" style="margin-left:6px">Nenhuma conta é bloqueada sem sua assinatura humana.</span>
             </div>
             <div class="mono" style="font-size:12.5px">
               Saldo Bloqueado: <strong style="color:var(--green-600)">${BRL.format(selectedPreserved)}</strong> ·
@@ -1396,7 +1359,14 @@
       return;
     }
 
-    // Selecionar nó (Grafo / Sankey / Ação)
+    // Alternar ação ao clicar em qualquer parte da linha
+    const actionRow = t.closest("[data-action-row]");
+    if (actionRow && !t.closest('input[type="checkbox"]')) {
+      actionRow.querySelector('input[type="checkbox"]').click();
+      return;
+    }
+
+    // Selecionar nó (Grafo / Sankey)
     const nodeSel = t.closest("[data-node-select]");
     if (nodeSel && nodeSel.dataset.nodeSelect && !t.matches('input[type="checkbox"]')) {
       state.selectedNodeId = nodeSel.dataset.nodeSelect;
@@ -1522,12 +1492,6 @@
       renderVizOnly();
       return;
     }
-    if (t.dataset.validateQ) {
-      const set = state.validatedQuestionsByAcc[state.currentAccount] || (state.validatedQuestionsByAcc[state.currentAccount] = new Set());
-      if (t.checked) set.add(t.dataset.validateQ);
-      else set.delete(t.dataset.validateQ);
-      return;
-    }
     if (t.dataset.toggleAction) {
       const set = state.selectedActionsByAcc[state.currentAccount];
       if (!set) return;
@@ -1535,7 +1499,15 @@
       else set.delete(t.dataset.toggleAction);
       const noteEl = $("#analyst-note-input");
       if (noteEl) state.draftNotesByAcc[state.currentAccount] = noteEl.value;
+      const actionScroll = t.closest(".table-scroll");
+      const scrollTop = actionScroll?.scrollTop || 0;
+      const scrollLeft = actionScroll?.scrollLeft || 0;
       renderDecisionSection();
+      const newActionScroll = $("[data-action-row]")?.closest(".table-scroll");
+      if (newActionScroll) {
+        newActionScroll.scrollTop = scrollTop;
+        newActionScroll.scrollLeft = scrollLeft;
+      }
     }
   });
 
@@ -1548,6 +1520,22 @@
   });
 
   // Botões da Topbar & Gaveta
+  $("#btn-toggle-query").addEventListener("click", (ev) => {
+    const collapsed = $(".workbench").classList.toggle("query-collapsed");
+    const button = ev.currentTarget;
+    button.setAttribute("aria-expanded", String(!collapsed));
+    button.setAttribute("aria-label", collapsed ? "Abrir triagem" : "Fechar triagem");
+    button.title = collapsed ? "Abrir triagem" : "Fechar triagem";
+    button.textContent = collapsed ? "›" : "‹";
+  });
+  $("#btn-toggle-inspector").addEventListener("click", (ev) => {
+    const collapsed = $(".workbench").classList.toggle("inspector-collapsed");
+    const button = ev.currentTarget;
+    button.setAttribute("aria-expanded", String(!collapsed));
+    button.setAttribute("aria-label", collapsed ? "Abrir inspetor" : "Fechar inspetor");
+    button.title = collapsed ? "Abrir inspetor" : "Fechar inspetor";
+    button.textContent = collapsed ? "‹" : "›";
+  });
   $("#btn-clear-correlation").addEventListener("click", () => setCorrelationFilter(null));
   $("#btn-theme").addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
   $("#btn-open-agent").addEventListener("click", openAgentDrawer);
@@ -1555,25 +1543,6 @@
   $("#agent-backdrop").addEventListener("click", closeAgentDrawer);
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && !$("#agent-drawer").hidden) closeAgentDrawer();
-  });
-
-  $("#btn-legend-epistemic").addEventListener("click", () => {
-    showModal({
-      title: "Arquitetura Epistemológica: Fato Bruto vs. Cálculo Pericial",
-      html: `
-        <p>Em investigações de PLD e fraudes bancárias, misturar registros contábeis brutos com inferências algorítmicas prejudica a auditabilidade jurídica do dossiê. Por isso, a bancada separa visualmente:</p>
-        <div style="padding:9px 11px;border-radius:6px;background:var(--bg-subtle);border:1px solid var(--border-subtle);margin-bottom:10px">
-          <span class="epistemic-badge epistemic-fact">■ Dados Concretos (Fatos do Ledger)</span>
-          <p style="margin:6px 0 0;font-size:12px">Valores exatos transferidos, datas/horários UTC, códigos de instituição, data de abertura da conta e relatos formais de vítimas no MED. Não dependem de modelo nem de parâmetros.</p>
-        </div>
-        <div style="padding:9px 11px;border-radius:6px;background:var(--bg-calc);border:1px solid var(--border-calc)">
-          <span class="epistemic-badge epistemic-calc">ƒ Dados Calculados (Inferências Periciais)</span>
-          <p style="margin:6px 0 0;font-size:12px">Score ponderado (Sentinela), Dwell Time FIFO, Coeficiente de Variação das entradas (CV%), propagação de contaminação a montante e estimativa de saldo preservável em cascata (MED 2.0 / regra LIBR). Sempre acompanhados da fórmula em <code>ƒ(x)</code>.</p>
-        </div>
-      `,
-      okText: "Entendido",
-      showCancel: false,
-    });
   });
 
   $("#btn-rescan").addEventListener("click", async () => {
