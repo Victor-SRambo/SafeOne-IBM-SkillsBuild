@@ -1,0 +1,299 @@
+"""Testes da ponte entre o console e o agente SafeOne no watsonx Orchestrate (sem rede)."""
+import os
+import unittest
+from unittest import mock
+
+from fastapi.testclient import TestClient
+
+from console import watson
+from console.server import app, LedgerFilterRequest, watson_ledger_filter, suggest_decision_actions, DecisionReportRequest, generate_decision_report, DecisionSuggestionRequest, _decision_context_hash
+from fastapi import HTTPException
+
+
+class CaseNavigationTest(unittest.TestCase):
+    def setUp(self):
+        from console import server
+        self.server = server
+        self.cases = [
+            {"account_id": "ACC-900001", "holder": "Renan Moura", "score": 100},
+            {"account_id": "ACC-900020", "holder": "Mariana Kehl", "score": 65},
+        ]
+
+    def test_conta_explicita_so_abre_se_existir(self):
+        with mock.patch.object(self.server, "_world", return_value={"accounts": {"ACC-900001": {}}}), mock.patch.object(self.server, "get_overview", return_value={"cases": []}), mock.patch.object(watson, "chat", side_effect=[{"text": '{"account_ids":["ACC-900001"],"message":"Encontrei."}'}, {"text": '{"account_ids":[],"message":"Não encontrei."}'}]):
+            found = self.server.navigate_from_chat(self.server.CaseNavigationRequest(message="abra ACC-900001"))
+            missing = self.server.navigate_from_chat(self.server.CaseNavigationRequest(message="abra ACC-999999"))
+        self.assertEqual(found["account_id"], "ACC-900001")
+        self.assertIsNone(missing["account_id"])
+
+    def test_selecao_por_descricao_usa_casos_reais_da_fila(self):
+        with mock.patch.object(self.server, "_world", return_value={"accounts": {case["account_id"]: case for case in self.cases}}), mock.patch.object(self.server, "get_overview", return_value={"cases": self.cases}), mock.patch.object(watson, "chat", return_value={"text": '{"account_ids":["ACC-900001"],"message":"Caso de maior score."}'}) as chat:
+            result = self.server.navigate_from_chat(self.server.CaseNavigationRequest(message="abra o caso mais grave"))
+        self.assertEqual(result["account_id"], "ACC-900001")
+        self.assertIn("Mariana Kehl", chat.call_args.args[0])
+
+    def test_ambiguo_oferece_escolha_e_id_inventado_e_rejeitado(self):
+        with mock.patch.object(self.server, "_world", return_value={"accounts": {case["account_id"]: case for case in self.cases}}), mock.patch.object(self.server, "get_overview", return_value={"cases": self.cases}), mock.patch.object(watson, "chat", return_value={"text": '{"account_ids":["ACC-900001","ACC-900020"],"message":"Qual dos casos?"}'}):
+            result = self.server.navigate_from_chat(self.server.CaseNavigationRequest(message="abra um caso"))
+        self.assertIsNone(result["account_id"])
+        self.assertEqual(len(result["options"]), 2)
+        with mock.patch.object(self.server, "_world", return_value={"accounts": {case["account_id"]: case for case in self.cases}}), mock.patch.object(self.server, "get_overview", return_value={"cases": self.cases}), mock.patch.object(watson, "chat", return_value={"text": '{"account_ids":["ACC-999999"],"message":"Encontrei."}'}):
+            with self.assertRaises(HTTPException) as error:
+                self.server.navigate_from_chat(self.server.CaseNavigationRequest(message="abra o mais grave"))
+        self.assertEqual(error.exception.status_code, 502)
+
+
+class ExtractTextTest(unittest.TestCase):
+    def test_conteudo_em_string(self):
+        body = {"choices": [{"message": {"role": "assistant", "content": "Rastro da ACC-900001"}}]}
+        self.assertEqual(watson.extract_text(body), "Rastro da ACC-900001")
+
+    def test_conteudo_em_lista_de_blocos(self):
+        body = {
+            "choices": [
+                {"message": {"role": "assistant", "content": [{"response_type": "text", "text": "Parte 1"}, {"response_type": "text", "text": "Parte 2"}]}}
+            ]
+        }
+        self.assertEqual(watson.extract_text(body), "Parte 1\n\nParte 2")
+
+    def test_ignora_mensagens_que_nao_sao_do_agente(self):
+        body = {"choices": [{"message": {"role": "tool", "content": "saida interna"}}]}
+        self.assertEqual(watson.extract_text(body), "")
+
+
+class LedgerCriteriaTest(unittest.TestCase):
+    def test_combina_saida_com_maiores_valores(self):
+        result = {"text": '{"criteria":{"direction":"out","channel":"PIX","sort_by":"amount","sort_order":"desc","limit":5},"explanation":"Cinco maiores saídas PIX."}'}
+        with mock.patch.object(watson, "chat", return_value=result):
+            data = watson_ledger_filter(LedgerFilterRequest(message="5 maiores saídas PIX", account_id="ACC-900001"))
+        self.assertEqual(data["criteria"]["limit"], 5)
+        self.assertEqual(data["criteria"]["sort_order"], "desc")
+
+    def test_aceita_alternativas_de_origem_ou_destino(self):
+        result = {"text": '{"criteria":{"any_conditions":[{"field":"src_institution","operator":"contains","value":"Aurora"},{"field":"dst_institution","operator":"contains","value":"Aurora"}]},"explanation":"Origem ou destino Aurora."}'}
+        with mock.patch.object(watson, "chat", return_value=result):
+            data = watson_ledger_filter(LedgerFilterRequest(message="Banco Aurora", account_id="ACC-900001"))
+        self.assertEqual(len(data["criteria"]["any_conditions"]), 2)
+
+    def test_rejeita_limite_sem_ordenacao(self):
+        with mock.patch.object(watson, "chat", return_value={"text": '{"criteria":{"limit":5},"explanation":"Cinco."}'}):
+            with self.assertRaises(HTTPException):
+                watson_ledger_filter(LedgerFilterRequest(message="as cinco maiores", account_id="ACC-900001"))
+
+
+class DecisionSuggestionTest(unittest.TestCase):
+    def setUp(self):
+        self.workspace = {
+            "decision_desk": {"proposed_actions": [{"action_id": "A1", "reason": "Evidência"}, {"action_id": "A2", "reason": "Outra evidência"}]},
+            "concrete_facts": {"account": {"account_id": "ACC-900001"}, "ledger_summary_24h": {}, "transactions": [], "disputes": []},
+            "calculated_metrics": {"score": 70, "pass_through": {}, "dwell_time": {}, "signals": [], "cascade_recovery": {"layers": []}},
+        }
+
+    def test_sugestao_retorna_apenas_acoes_disponiveis(self):
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value={"text": '{"selected_action_ids":["A2"],"explanation":"Há evidência."}'}):
+            result = suggest_decision_actions("ACC-900001")
+        self.assertEqual(result["selected_action_ids"], ["A2"])
+
+    def test_sugestao_com_contexto_diferente_nao_chama_watson(self):
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat") as chat:
+            with self.assertRaises(HTTPException) as error:
+                suggest_decision_actions("ACC-900001", DecisionSuggestionRequest(decision_context_hash="0" * 64))
+        self.assertEqual(error.exception.status_code, 409)
+        chat.assert_not_called()
+
+    def test_sugestao_retorna_identificador_do_contexto(self):
+        context_hash = _decision_context_hash(self.workspace)
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value={"text": '{"selected_action_ids":["A2"],"explanation":"Há evidência."}'}) as chat:
+            result = suggest_decision_actions("ACC-900001", DecisionSuggestionRequest(decision_context_hash=context_hash))
+        self.assertEqual(result["decision_context_hash"], context_hash)
+        self.assertIn('"forensic_questions"', chat.call_args.args[0])
+        self.assertIn('"proposed_actions"', chat.call_args.args[0])
+
+    def test_rejeita_acao_inventada(self):
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value={"text": '{"selected_action_ids":["A9"],"explanation":"Teste."}'}):
+            with self.assertRaises(HTTPException) as error:
+                suggest_decision_actions("ACC-900001")
+        self.assertEqual(error.exception.status_code, 502)
+
+    def test_aceita_json_acompanhado_de_texto(self):
+        response = {"text": 'Segue a seleção:\n```json\n{"selected_action_ids":["A2"],"explanation":"Há evidência."}\n```'}
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value=response):
+            result = suggest_decision_actions("ACC-900001")
+        self.assertEqual(result["selected_action_ids"], ["A2"])
+
+    def test_tenta_novamente_quando_resposta_nao_e_estruturada(self):
+        responses = [{"text": "Segue o dossiê."}, {"text": '{"selected_action_ids":["A1"],"explanation":"Há evidência."}'}]
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", side_effect=responses) as chat:
+            result = suggest_decision_actions("ACC-900001")
+        self.assertEqual(result["selected_action_ids"], ["A1"])
+        self.assertEqual(chat.call_count, 2)
+
+    def test_nao_aplica_duas_selecoes_conflitantes(self):
+        response = {"text": '{"selected_action_ids":["A1"],"explanation":"Um."} {"selected_action_ids":["A2"],"explanation":"Outro."}'}
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value=response):
+            with self.assertRaises(HTTPException) as error:
+                suggest_decision_actions("ACC-900001")
+        self.assertEqual(error.exception.status_code, 502)
+
+    def test_envia_evidencia_de_acao_relacionada_ao_rastro(self):
+        self.workspace["decision_desk"]["proposed_actions"][1]["target"] = "ACC-900002"
+        self.workspace["concrete_facts"]["transactions"] = [{"tx_id": "TX-01", "src_account_id": "ACC-900001", "dst_account_id": "ACC-900002"}]
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value={"text": '{"selected_action_ids":["A2"],"explanation":"Destino do repasse."}'}) as chat:
+            suggest_decision_actions("ACC-900001")
+        self.assertIn('"evidence_by_action"', chat.call_args.args[0])
+        self.assertIn('"dst_account_id": "ACC-900002"', chat.call_args.args[0])
+
+    def test_relatorio_inclui_somente_acoes_selecionadas(self):
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value={"text": "Minuta técnica."}) as chat:
+            result = generate_decision_report("ACC-900001", DecisionReportRequest(selected_action_ids=["A2"]))
+        self.assertIn("Minuta técnica.", result["report"])
+        self.assertIn("**A2**", result["report"])
+        prompt = chat.call_args.args[0]
+        self.assertIn('"action_id": "A2"', prompt)
+        self.assertNotIn('"action_id": "A1"', prompt)
+
+    def test_relatorio_inclui_med_selecionado_na_secao_acoes(self):
+        self.workspace["decision_desk"]["proposed_actions"][1].update({"type": "solicitar_devolucao", "target": "TX-123", "label": "Solicitar devolução MED da transação TX-123", "amount": 120.0})
+        response = {"text": "## 1. Visão geral\nResumo.\n\n## 5. Ações\nTexto incompleto.\n\n## 6. Conclusão\nFim."}
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value=response):
+            result = generate_decision_report("ACC-900001", DecisionReportRequest(selected_action_ids=["A2"]))
+        self.assertIn("## 5. Ações", result["report"])
+        self.assertNotIn("### Recuperação MED", result["report"])
+        self.assertIn("**A2**", result["report"])
+        self.assertIn("TX-123", result["report"])
+        self.assertIn("R$ 120,00", result["report"])
+        self.assertIn("## 6. Conclusão", result["report"])
+        self.assertNotIn("Texto incompleto.", result["report"])
+
+    def test_relatorio_substitui_acoes_sem_titulo_markdown(self):
+        self.workspace["decision_desk"]["proposed_actions"][1].update({"type": "solicitar_devolucao", "target": "TX-123", "label": "Devolução MED TX-123", "amount": 120.0})
+        response = {"text": "Dossiê do caso\n\nEvidências\nFato.\n\nAções propostas (apenas para aprovação do analista)\n\n| ID | Tipo\n\n| --- | ---\n\n| A1 | Bloqueio"}
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value=response):
+            result = generate_decision_report("ACC-900001", DecisionReportRequest(selected_action_ids=["A2"]))
+        self.assertIn("## 5. Ações", result["report"])
+        self.assertIn("**A2**", result["report"])
+        self.assertNotIn("aprovação do analista", result["report"])
+        self.assertNotIn("| A1 |", result["report"])
+
+    def test_relatorio_rejeita_acoes_invalidas(self):
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat") as chat:
+            with self.assertRaises(HTTPException):
+                generate_decision_report("ACC-900001", DecisionReportRequest(selected_action_ids=["A9"]))
+        chat.assert_not_called()
+
+    def test_relatorio_tenta_novamente_se_conclusao_menciona_acao_nao_selecionada(self):
+        responses = [{"text": "## 6. Conclusão\nExecutar A1."}, {"text": "## 6. Conclusão\nA seleção está fundamentada."}]
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", side_effect=responses) as chat:
+            result = generate_decision_report("ACC-900001", DecisionReportRequest(selected_action_ids=["A2"]))
+        self.assertEqual(chat.call_count, 2)
+        self.assertNotIn("A1", result["report"])
+        self.assertIn("**A2**", result["report"])
+
+    def test_relatorio_sem_acoes_remove_acoes_incluidas_pelo_modelo(self):
+        response = {"text": "## 5. Ações\n- A1 — Bloquear conta\n\n## 6. Conclusão\nMinuta para revisão."}
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value=response):
+            result = generate_decision_report("ACC-900001", DecisionReportRequest())
+        self.assertIn("Nenhuma ação selecionada.", result["report"])
+        self.assertNotIn("A1", result["report"])
+
+    def test_relatorio_sem_acoes_solicita_minuta_de_rejeicao(self):
+        with mock.patch("console.server._world", return_value={}), mock.patch("console.server.fx.build_workspace", return_value=self.workspace), mock.patch.object(watson, "chat", return_value={"text": "Minuta para revisão."}) as chat:
+            generate_decision_report("ACC-900001", DecisionReportRequest())
+        self.assertIn("justificativa para rejeição do caso", chat.call_args.args[0])
+        self.assertIn("não trate a ausência de ações selecionadas como prova de inocência", chat.call_args.args[0])
+
+
+class WatsonRoutesTest(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+
+    def test_status_sem_chave(self):
+        with mock.patch.dict(os.environ, {"WXO_API_KEY": ""}):
+            self.assertFalse(self.client.get("/api/watson/status").json()["configured"])
+
+    def test_chat_sem_chave_responde_503(self):
+        with mock.patch.dict(os.environ, {"WXO_API_KEY": ""}):
+            res = self.client.post("/api/watson/chat", json={"message": "oi"})
+        self.assertEqual(res.status_code, 503)
+        self.assertIn("WXO_API_KEY", res.json()["detail"])
+
+    def test_mensagem_comum_preserva_conversa_e_contexto(self):
+        from console.server import watson_message, WatsonChatRequest
+        responses = [{"text": '{"intent":"chat"}'}, {"text": "Resultado", "thread_id": "t2", "accounts": []}]
+        with mock.patch.object(watson, "chat", side_effect=responses) as chat:
+            res = watson_message(WatsonChatRequest(message="Mostre o saldo da conta", thread_id="t1", focus_account="ACC-900001"))
+        self.assertEqual(res["action"], "chat")
+        self.assertEqual(res["thread_id"], "t2")
+        self.assertEqual(chat.call_args.args[1], "t1")
+        self.assertIn("ACC-900001", chat.call_args.args[0])
+
+    def test_navegacao_interpretada_pelo_watson_valida_a_conta(self):
+        from console.server import watson_message, WatsonChatRequest
+        responses = [{"text": '{"intent":"navigate"}'}, {"text": '{"account_ids":["ACC-900001"],"message":"Encontrei."}'}, {"text": '{"intent":"navigate"}'}, {"text": '{"account_ids":[],"message":"Não encontrei."}'}]
+        with mock.patch.object(watson, "chat", side_effect=responses), mock.patch("console.server._world", return_value={"accounts": {"ACC-900001": {}}}), mock.patch("console.server.get_overview", return_value={"cases": []}):
+            found = watson_message(WatsonChatRequest(message="Me leve para ACC-900001"))
+            missing = watson_message(WatsonChatRequest(message="Me leve para ACC-999999"))
+        self.assertEqual(found["account_id"], "ACC-900001")
+        self.assertEqual(found["action"], "navigate")
+        self.assertIsNone(missing["account_id"])
+
+    def test_intencao_invalida_nao_navega(self):
+        from console.server import watson_message, WatsonChatRequest
+        with mock.patch.object(watson, "chat", return_value={"text": '{"intent":"delete"}'}):
+            with self.assertRaises(HTTPException) as error:
+                watson_message(WatsonChatRequest(message="Abra uma conta"))
+        self.assertEqual(error.exception.status_code, 502)
+
+    def test_chat_inclui_conta_aberta_e_devolve_contas_citadas(self):
+        captured = {}
+
+        def fake_chat(message, thread_id=None, context=None):
+            captured.update(message=message, context=context)
+            return {"text": "Foi para ACC-900002", "thread_id": "t1", "accounts": ["ACC-900002"]}
+
+        with mock.patch.object(watson, "chat", side_effect=fake_chat):
+            res = self.client.post("/api/watson/chat", json={"message": "Para onde foi o dinheiro?", "focus_account": "ACC-900001"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["accounts"], ["ACC-900002"])
+        self.assertIn("ACC-900001", captured["message"])
+        self.assertEqual(captured["context"], {"focus_account": "ACC-900001"})
+
+    def test_filtro_livro_razao_valida_criterios_do_watson(self):
+        with mock.patch.object(watson, "chat", return_value={"text": '{"criteria":{"min_amount":1000,"disputed":true},"explanation":"Contestadas a partir de R$ 1.000"}'}):
+            res = self.client.post("/api/watson/ledger-filter", json={"message": "contestadas acima de mil", "account_id": "ACC-900001"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["criteria"], {"min_amount": 1000, "disputed": True})
+
+    def test_filtro_rejeita_criterio_desconhecido(self):
+        with mock.patch.object(watson, "chat", return_value={"text": '{"criteria":{"codigo":"executar"},"explanation":"Filtro"}'}):
+            res = self.client.post("/api/watson/ledger-filter", json={"message": "filtre", "account_id": "ACC-900001"})
+        self.assertEqual(res.status_code, 502)
+
+    def test_filtro_por_idade_de_conta(self):
+        result = {"text": '{"criteria":{"account_age_under_days":30,"account_age_side":"either"},"explanation":"Conta com menos de 30 dias."}'}
+        with mock.patch.object(watson, "chat", return_value=result):
+            res = self.client.post("/api/watson/ledger-filter", json={"message": "contas criadas há menos de um mês", "account_id": "ACC-900001"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["criteria"], {"account_age_under_days": 30, "account_age_side": "either"})
+
+    def test_pedido_ambiguo_nao_aplica_filtro(self):
+        with mock.patch.object(watson, "chat", return_value={"text": '{"criteria":null,"explanation":"Especifique o valor."}'}):
+            res = self.client.post("/api/watson/ledger-filter", json={"message": "valores altos", "account_id": "ACC-900001"})
+        self.assertIsNone(res.json()["criteria"])
+
+    def test_filtro_por_idade_da_transacao_e_instituicao(self):
+        result = {"text": '{"criteria":{"conditions":[{"field":"minutes_ago","operator":"gte","value":2880},{"field":"src_institution","operator":"contains","value":"Banco"}]},"explanation":"Filtro de transações."}'}
+        with mock.patch.object(watson, "chat", return_value=result):
+            res = self.client.post("/api/watson/ledger-filter", json={"message": "transações de há dois dias de um banco", "account_id": "ACC-900001"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(res.json()["criteria"]["conditions"]), 2)
+
+    def test_filtro_rejeita_comparacao_invalida(self):
+        result = {"text": '{"criteria":{"conditions":[{"field":"amount","operator":"contains","value":"100"}]},"explanation":"Filtro."}'}
+        with mock.patch.object(watson, "chat", return_value=result):
+            res = self.client.post("/api/watson/ledger-filter", json={"message": "filtre", "account_id": "ACC-900001"})
+        self.assertEqual(res.status_code, 502)
+
+
+if __name__ == "__main__":
+    unittest.main()
