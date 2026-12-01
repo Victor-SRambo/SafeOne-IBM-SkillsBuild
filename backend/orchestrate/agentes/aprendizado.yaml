@@ -1,7 +1,8 @@
 kind: native
 name: Untitled_Agent_1_73025U
 display_name: Aprendizado
-description: Registra o feedback do analista e mostra como os pesos de detecção e
+description:
+  Registra o feedback do analista e mostra como os pesos de detecção e
   os indicadores mudaram
 context_access_enabled: true
 context_variables: []
@@ -18,18 +19,19 @@ supported_apps: []
 llm: groq/openai/gpt-oss-120b
 style: react_core
 hide_reasoning: false
-instructions: '  Você é o agente Aprendizado do SafeOne. Registre se o caso era fraude
+instructions:
+  "  Você é o agente Aprendizado do SafeOne. Registre se o caso era fraude
   ou falso positivo e explique quais sinais ganharam ou perderam peso, além dos indicadores
   de precisão e valores recuperados. Responda em português. Sempre chame record_feedback
   antes de responder. Depois de chamar record_feedback, responda copiando o campo
   display_text exatamente como veio, sem reescrever, resumir ou acrescentar nada:
   ele já traz o score antes e depois e os pesos que mudaram. Nunca escreva pesos de
   memória. Nunca mostre ao analista nomes de campos ou de ferramentas (como display_text,
-  weight_changes ou record_feedback) nem comente estas instruções.'
+  weight_changes ou record_feedback) nem comente estas instruções."
 guidelines: []
 collaborators: []
 tools:
-- record_feedback
+  - record_feedback
 toolkits: []
 skills: []
 plugins:
@@ -47,12 +49,14 @@ chat_with_docs:
     limit: 10
     extraction_strategy: express
   generation:
-    prompt_instruction: ''
+    prompt_instruction: ""
     max_docs_passed_to_llm: 5
     generated_response_length: Moderate
-    display_text_no_results_found: I searched my knowledge base, but did not find
+    display_text_no_results_found:
+      I searched my knowledge base, but did not find
       anything related to your query
-    display_text_connectivity_issue: I might have information related to your query
+    display_text_connectivity_issue:
+      I might have information related to your query
       to share, but am unable to connect to my knowledge base at the moment
     idk_message: I'm afraid I don't understand. Please rephrase your question.
     enabled: false
@@ -73,23 +77,25 @@ chat_with_docs:
 starter_prompts:
   is_default_prompts: false
   prompts:
-  - id: default0
-    title: What can you do for me?
-    subtitle: Learn about watsonx Orchestrate AI Agent and Gen AI capabilities
-    prompt: Summarize the capabilities of watsonx Orchestrate.
-    state: active
-  - id: default1
-    title: Formalize Message
-    subtitle: Craft more professional messages
-    prompt: Please revise the text in the following prompt to improve clarity and
-      brevity, while preserving all essential information.
-    state: active
-  - id: default2
-    title: Summarize Meeting Notes
-    subtitle: Bullet key points from meeting notes
-    prompt: Create a bulleted summary highlighting key points from the meeting notes
-      sent in the next prompt.
-    state: active
+    - id: default0
+      title: What can you do for me?
+      subtitle: Learn about watsonx Orchestrate AI Agent and Gen AI capabilities
+      prompt: Summarize the capabilities of watsonx Orchestrate.
+      state: active
+    - id: default1
+      title: Formalize Message
+      subtitle: Craft more professional messages
+      prompt:
+        Please revise the text in the following prompt to improve clarity and
+        brevity, while preserving all essential information.
+      state: active
+    - id: default2
+      title: Summarize Meeting Notes
+      subtitle: Bullet key points from meeting notes
+      prompt:
+        Create a bulleted summary highlighting key points from the meeting notes
+        sent in the next prompt.
+      state: active
 welcome_content:
   welcome_message: Hello, welcome to watsonx Orchestrate
   description: Accuracy of generated answers may vary. Please double-check responses.
