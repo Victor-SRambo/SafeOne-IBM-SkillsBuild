@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Watson no grafo: chat com o agente SafeOne (watsonx Orchestrate)
+   SafeOne AI no grafo: chat com o agente SafeOne (watsonx Orchestrate)
    - A pergunta vai ao servidor do console (/api/watson/chat), que fala com o
      Orchestrate; a API key nunca chega ao navegador.
    - As contas citadas na resposta acendem no grafo e viram atalhos clicáveis.
@@ -10,6 +10,7 @@
   "use strict";
 
   const $ = (s) => document.querySelector(s);
+  const aiLoadingDots = '<span class="ai-loading-dots" aria-hidden="true"><span></span><span></span><span></span></span>';
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const NUM = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
   const ACC_RE = /\bACC-\d{3,6}\b/g;
@@ -26,11 +27,47 @@
   const panel = $("#watson-panel");
   const list = $("#watson-messages");
   const input = $("#watson-input");
+  const header = panel.querySelector(".watson-head");
+  let drag = null;
+
+  function movePanel(left, top) {
+    const bounds = panel.getBoundingClientRect();
+    panel.style.left = `${Math.max(0, Math.min(left, window.innerWidth - bounds.width))}px`;
+    panel.style.top = `${Math.max(0, Math.min(top, window.innerHeight - bounds.height))}px`;
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
+  }
+
+  header.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !event.isPrimary || event.target.closest("button, a, input, textarea")) return;
+    const bounds = panel.getBoundingClientRect();
+    drag = { pointerId: event.pointerId, x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    header.setPointerCapture(event.pointerId);
+    header.classList.add("dragging");
+    event.preventDefault();
+  });
+  header.addEventListener("pointermove", (event) => {
+    if (drag?.pointerId === event.pointerId) movePanel(event.clientX - drag.x, event.clientY - drag.y);
+  });
+  function endDrag(event) {
+    if (drag?.pointerId !== event.pointerId) return;
+    drag = null;
+    header.classList.remove("dragging");
+  }
+  header.addEventListener("pointerup", endDrag);
+  header.addEventListener("pointercancel", endDrag);
+  header.addEventListener("lostpointercapture", endDrag);
+  window.addEventListener("resize", () => {
+    if (!panel.hidden && panel.style.left) {
+      const bounds = panel.getBoundingClientRect();
+      movePanel(bounds.left, bounds.top);
+    }
+  });
 
   // ------------------------------------------------------------------ Mensagens
   // Markdown simples da resposta do agente: negrito, código, listas e tabelas.
   function renderMarkdown(text) {
-    const lines = esc(text).split(/\r?\n/);
+    const lines = esc(text).replace(/[█▓▒░▉▊▋▌▍▎▏■□]+/g, "").split(/\r?\n/);
     const out = [];
     let table = [];
     const inline = (s) =>
@@ -42,14 +79,27 @@
     const flushTable = () => {
       if (!table.length) return;
       const rows = table;
+      const cells = (row) => row.replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+      const headings = cells(rows[0]).map((heading) => heading.replace(/\*\*/g, "").toLocaleLowerCase("pt-BR"));
+      if (headings.length === 3 && headings[0] === "sinal" && headings[1] === "intensidade" && headings[2] === "evidência") {
+        const signals = rows.slice(1).map(cells);
+        if (signals.length && signals.every((signal) => signal.length === 3)) {
+          out.push(`<div class="watson-signals">${signals.map(([name, strength, evidence]) => {
+            const value = strength.replace(/[█▓▒░▉▊▋▌▍▎▏■□]+/g, "").trim();
+            return `<div class="watson-signal"><div class="watson-signal-head"><strong>${inline(name)}</strong>${value ? `<span class="watson-signal-strength">${inline(value)}</span>` : ""}</div><p>${inline(evidence)}</p></div>`;
+          }).join("")}</div>`);
+          table = [];
+          return;
+        }
+      }
       out.push(
-        `<table class="watson-table">${rows
+        `<div class="watson-table-wrap"><table class="watson-table">${rows
           .map((r, i) => {
             const cells = r.replace(/^\||\|$/g, "").split("|").map((c) => inline(c.trim()));
             const tag = i === 0 ? "th" : "td";
             return `<tr>${cells.map((c) => `<${tag}>${c}</${tag}>`).join("")}</tr>`;
           })
-          .join("")}</table>`
+          .join("")}</table></div>`
       );
       table = [];
     };
@@ -59,6 +109,11 @@
         continue;
       }
       flushTable();
+      if (/^\s*\d+(?:[.,]\d+)?%?\s*$/.test(line)) {
+        const value = line.trim();
+        if (!out.length || !out[out.length - 1].includes(value.replace(/%$/, ""))) out.push(`<p>${inline(value)}</p>`);
+        continue;
+      }
       if (/^\s*#{1,6}\s/.test(line)) out.push(`<p class="watson-h">${inline(line.replace(/^\s*#{1,6}\s/, ""))}</p>`);
       else if (/^\s*[-*•]\s/.test(line)) out.push(`<p class="watson-li">${inline(line.replace(/^\s*[-*•]\s/, ""))}</p>`);
       else if (line.trim()) out.push(`<p>${inline(line)}</p>`);
@@ -79,6 +134,7 @@
   function setBusy(on) {
     chat.busy = on;
     $("#watson-send").disabled = on;
+    $("#watson-send").innerHTML = on ? `Enviando ${aiLoadingDots}` : "Enviar";
     panel.classList.toggle("is-busy", on);
   }
 
@@ -87,16 +143,27 @@
     const message = text.trim();
     if (!message || chat.busy) return null;
     addMessage("user", esc(message));
-    const pending = addMessage("agent", `<span class="watson-typing">Watson está analisando…</span>`);
+    const pending = addMessage("agent", `<span class="watson-typing">SafeOne AI está analisando ${aiLoadingDots}</span>`);
     setBusy(true);
 
-    // Se a pergunta cita uma conta que não está no grafo, abre essa conta primeiro
-    const asked = message.match(ACC_RE) || [];
-    if (asked[0] && grafo() && asked[0] !== grafo().current() && !grafo().hasNode(asked[0])) {
-      grafo().open(asked[0]);
-    }
-
     try {
+      const navigation = /\b(?:abrir|abra|abre|acesse|acessar|acessa|ir|vou|vamos|vá|vai|levar|leve|leva|levar-me|mostre|mostrar|mostra|encontre|encontrar|encontra|localize|localizar|localiza|encontrar-me)\b/i.test(message)
+        && /\b(?:caso|conta|grafo|acc-\d|caso-\d)/i.test(message);
+      if (navigation) {
+        const response = await fetch("/api/watson/navigate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message }) });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.detail || `Erro ${response.status}`);
+        if (result.account_id) {
+          await grafo().open(result.account_id);
+          pending.innerHTML = renderMarkdown(`Abrindo o grafo da conta ${result.account_id}.`);
+        } else {
+          pending.innerHTML = renderMarkdown(result.message || "Não encontrei um caso correspondente.");
+          if (result.options?.length) {
+            pending.insertAdjacentHTML("beforeend", `<p class="watson-note">Escolha um caso: ${result.options.map((option) => `<button type="button" class="watson-acc" data-watson-open="${esc(option.account_id)}">${esc(option.account_id)} · ${esc(option.holder)} · score ${NUM.format(option.score)}</button>`).join(" ")}</p>`);
+          }
+        }
+        return result;
+      }
       const res = await fetch("/api/watson/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -153,7 +220,7 @@
           const res = await fetch(`/api/accounts/${encodeURIComponent(id)}/feedback`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ was_fraud: wasFraud, analyst_name: analystName(), comment: "Recalibrado pelo Watson" }),
+            body: JSON.stringify({ was_fraud: wasFraud, analyst_name: analystName(), comment: "Recalibrado pelo SafeOne AI" }),
           });
           const fb = await res.json();
           if (!res.ok) throw new Error(fb.detail || `Erro ${res.status}`);
@@ -175,6 +242,10 @@
   // ------------------------------------------------------------------ Painel
   async function openPanel() {
     panel.hidden = false;
+    if (panel.style.left) {
+      const bounds = panel.getBoundingClientRect();
+      movePanel(bounds.left, bounds.top);
+    }
     $("#btn-watson").setAttribute("aria-expanded", "true");
     if (chat.configured === null) {
       try {
@@ -186,12 +257,12 @@
       if (!chat.configured) {
         addMessage(
           "agent",
-          `<p class="watson-error">Watson ainda não configurado neste console.</p><p>Crie <code>console/.env</code> com <code>WXO_API_KEY=&lt;sua API key do Orchestrate&gt;</code> e reinicie o servidor.</p>`
+          `<p class="watson-error">SafeOne AI ainda não configurado neste console.</p><p>Crie <code>console/.env</code> com <code>WXO_API_KEY=&lt;sua API key do Orchestrate&gt;</code> e reinicie o servidor.</p>`
         );
       } else if (!list.children.length) {
         addMessage(
           "agent",
-          `<p>Olá! Sou o SafeOne no watsonx Orchestrate. Pergunte sobre a conta aberta no grafo ou use os atalhos acima. As contas que eu citar acendem no grafo.</p>`
+          `<p>Olá! Sou o SafeOne AI. Pergunte sobre a conta aberta no grafo ou use os atalhos acima. As contas que eu citar acendem no grafo.</p>`
         );
       }
     }
@@ -227,6 +298,8 @@
   });
 
   panel.addEventListener("click", (ev) => {
+    const openCase = ev.target.closest("[data-watson-open]");
+    if (openCase) { grafo()?.open(openCase.dataset.watsonOpen); return; }
     const quick = ev.target.closest("[data-watson-quick]");
     if (quick) {
       const id = targetAccount();
@@ -254,6 +327,6 @@
     if (ev.target.closest("[data-watson-clear]")) grafo()?.clearHighlight();
   });
 
-  // Mantém o rótulo "conta em foco" do painel em dia quando o analista clica no grafo
-  document.addEventListener("click", () => setTimeout(() => !panel.hidden && updateTarget(), 0));
+  // Acompanha mudanças de conta após o carregamento do grafo e ao selecionar um nó.
+  document.addEventListener("safeone:account-change", updateTarget);
 })();

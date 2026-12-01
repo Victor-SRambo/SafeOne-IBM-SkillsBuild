@@ -12,6 +12,10 @@ Validam:
 from __future__ import annotations
 
 import unittest
+import tempfile
+from unittest import mock
+
+from sqlalchemy import create_engine
 
 from console import forensics as fx
 from console import server
@@ -19,7 +23,94 @@ from console import server
 
 class ConsoleForensicsTests(unittest.TestCase):
     def setUp(self) -> None:
+        self.db_dir = tempfile.TemporaryDirectory()
+        self.test_engine = create_engine(f"sqlite:///{self.db_dir.name}/console.db")
+        self.engine_patch = mock.patch.object(server, "engine", self.test_engine)
+        self.engine_patch.start()
+        server._metadata.create_all(self.test_engine)
         server.reset_session()
+
+    def tearDown(self) -> None:
+        server.SESSION["cases"].clear()
+        server.st.WEIGHTS.update(server._default_weights)
+        self.engine_patch.stop()
+        self.test_engine.dispose()
+        self.db_dir.cleanup()
+
+    def test_rejeicao_persiste_decisao_e_falso_positivo(self) -> None:
+        from sqlalchemy import select
+
+        server.submit_decision("ACC-900020", server.DecisionRequest(approved=False, analyst_name="Pedro Ammes"))
+        with self.test_engine.connect() as connection:
+            data = connection.execute(select(server._cases_table.c.data)).scalar_one()
+        self.assertEqual(data["decision"]["status"], "rejeitado")
+        self.assertEqual(data["feedback"]["label"], "legitimo")
+
+    def test_sugestao_de_pesos_so_altera_score_apos_aplicacao(self) -> None:
+        import json
+        from sqlalchemy import select
+
+        server.submit_decision("ACC-900001", server.DecisionRequest(approved=True, analyst_name="Pedro Ammes", selected_action_ids=["A1"]))
+        original = dict(server.st.WEIGHTS)
+        proposed = {**original, "disputes": 22}
+        with mock.patch.object(server.watson, "chat", return_value={"text": json.dumps({"weights": proposed, "explanation": "As contestações reforçam o sinal."})}):
+            server.suggest_weights("ACC-900001")
+        self.assertEqual(server.st.WEIGHTS, original)
+        result = server.apply_weights("ACC-900001")
+        self.assertEqual(server.st.WEIGHTS, proposed)
+        self.assertEqual(result["label"], "fraude")
+        with self.test_engine.connect() as connection:
+            self.assertEqual(connection.execute(select(server._settings_table.c.data)).scalar_one(), proposed)
+
+    def test_atualizacao_automatica_e_queixa_persistida(self) -> None:
+        import json
+        from sqlalchemy import select
+
+        first = server.submit_decision("ACC-900020", server.DecisionRequest(approved=False, analyst_name="Pedro Ammes"))
+        second = server.submit_decision("ACC-900001", server.DecisionRequest(approved=True, analyst_name="Pedro Ammes", selected_action_ids=["A1"]))
+        proposed = {**server.st.WEIGHTS, "disputes": 22}
+        with mock.patch.object(server.watson, "chat", return_value={"text": json.dumps({"weights": proposed, "explanation": "Avaliação dos casos."})}) as chat:
+            server._auto_update_weights("ACC-900001", second["decided_at"])
+        self.assertIn("ACC-900020", chat.call_args.args[0])
+        self.assertIn("CASO-HIST-20", chat.call_args.args[0])
+        self.assertEqual(server.st.WEIGHTS, proposed)
+        self.assertEqual(server.SESSION["cases"]["ACC-900001"]["weight_update"]["case_count"], 2)
+        self.assertEqual(server.SESSION["cases"]["ACC-900001"]["weight_update"]["reference_count"], 20)
+        server.complain_about_weights("ACC-900001", server.WeightComplaintRequest(message="Revisar contestações"))
+        with self.test_engine.connect() as connection:
+            records = dict(connection.execute(select(server._cases_table.c.account_id, server._cases_table.c.data)).all())
+            weights = connection.execute(select(server._settings_table.c.data)).scalar_one()
+        self.assertEqual(weights, proposed)
+        self.assertEqual(records["ACC-900001"]["weight_complaints"][0]["message"], "Revisar contestações")
+
+    def test_falha_do_watson_mantem_pesos(self) -> None:
+        decision = server.submit_decision("ACC-900020", server.DecisionRequest(approved=False, analyst_name="Pedro Ammes"))
+        before = dict(server.st.WEIGHTS)
+        with mock.patch.object(server.watson, "chat", side_effect=server.watson.WatsonError("offline")):
+            server._auto_update_weights("ACC-900020", decision["decided_at"])
+        self.assertEqual(server.st.WEIGHTS, before)
+        self.assertEqual(server.SESSION["cases"]["ACC-900020"]["weight_update"]["status"], "failed")
+
+    def test_relatorio_formatado_e_parecer_sao_registrados_separadamente(self) -> None:
+        report = "## Evidências\n" + "Texto " * 300
+        body = server.DecisionRequest(approved=False, analyst_name="Analista", technical_note="Nota do analista", generated_report=report)
+        decision = server.submit_decision("ACC-900001", body)
+        self.assertEqual(decision["technical_note"], "Nota do analista")
+        self.assertEqual(decision["generated_report"], report.strip())
+
+    def test_contestacoes_diretas_viram_acoes_med_sem_duplicar(self) -> None:
+        original = fx.st.build_case_dossier
+        def dossier_without_refunds(account_id):
+            dossier = dict(fx.unwrap(original(account_id)))
+            dossier["proposed_actions"] = [a for a in dossier["proposed_actions"] if a["type"] != "solicitar_devolucao"]
+            return dossier
+        with mock.patch.object(fx.st, "build_case_dossier", side_effect=dossier_without_refunds):
+            ws = server.get_account_workspace("ACC-900001")
+        direct = {d["transaction_id"] for d in ws["concrete_facts"]["disputes"] if d["is_direct"]}
+        actions = [a for a in ws["decision_desk"]["proposed_actions"] if a["type"] == "solicitar_devolucao"]
+        self.assertEqual({a["target"] for a in actions}, direct)
+        self.assertEqual(len(actions), len(direct))
+        self.assertTrue(all(a["origin"] == "contestacao_med" and not a["default_selected"] for a in actions))
 
     def test_overview_paridade_com_agente(self) -> None:
         ov = server.get_overview()
