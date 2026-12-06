@@ -1,0 +1,235 @@
+@use '../../../dossier-shared' as shared;
+
+@include shared.controls-and-tables;
+
+@include shared.subtabs;
+@include shared.content;
+@include shared.epistemic;
+@include shared.ai-indicators;
+
+.ledger-view {
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  &__filters {
+    display: flex;
+    flex: 1 1 400px;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+  }
+
+  &__filters .fpill {
+    flex: none;
+  }
+
+  &__filters .fpill:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+
+}
+
+.ledger {
+  &__watson-form {
+    flex: none;
+    margin: 0 10px 10px;
+  }
+
+  &__expanded .decision__subtabs + .ledger__watson-form {
+    margin-top: 10px;
+  }
+
+  &__watson-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: var(--bg-surface);
+  }
+
+  &__watson-controls:focus-within {
+    border-color: var(--blue-500);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue-500) 15%, transparent);
+  }
+
+  &__watson-controls input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 8px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+  }
+
+  &__watson-controls button {
+    flex: none;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  &__watson-status {
+    color: var(--text-secondary);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  &__watson-status:empty {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .ledger-view {
+    &__toolbar {
+      flex-wrap: wrap;
+    }
+    &__filters {
+      flex-basis: 100%;
+    }
+  }
+}
+
+.ledger-view {
+  &__table {
+    overflow-x: auto;
+  }
+
+  &__table tbody tr {
+    cursor: pointer;
+  }
+
+  &__table .forensic__table {
+    table-layout: fixed;
+    font-size: 11px;
+  }
+
+  &__table .forensic__table .small {
+    font-size: 10.5px;
+  }
+}
+
+.ledger-view__table .forensic__table th,
+.ledger-view__table .forensic__table th.num,
+.ledger-view__table .forensic__table td,
+.ledger-view__table .forensic__table td.num {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.ledger-view__table .forensic__table th,
+.ledger-view__table .forensic__table td {
+  padding: 7px 3px;
+  overflow-wrap: anywhere;
+}
+
+.ledger-view {
+  &__table .forensic__table td.num {
+    font-family: inherit;
+  }
+
+  &__table .hop--badge {
+    display: inline-block;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  &__table .ledger__dispute-badge {
+    display: inline-block;
+    line-height: 1.35;
+    white-space: normal;
+  }
+}
+
+app-ledger-tab {
+  display: contents;
+}
+
+.context__body.ledger__expanded {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.ledger {
+  &__expanded > .ep__box {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  &__expanded > .ep__box > .context__section-content {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  &__expanded .ledger-view__table {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+  }
+}
+
+
+.filter__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fpill {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  border-radius: 99px;
+  padding: 3px 8px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.fpill.active {
+  background: var(--blue-600);
+  border-color: var(--blue-600);
+  color: #ffffff;
+}
+
+.hop--badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.hop--in {
+  background: var(--blue-100);
+  color: var(--blue-600);
+}
+
+.hop--out1 {
+  background: var(--red-100);
+  color: var(--red-600);
+}
+
+.hop--out2 {
+  background: var(--amber-100);
+  color: var(--amber-600);
+}

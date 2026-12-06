@@ -1,0 +1,45 @@
+<div class="default-queue__controls">
+  <label class="default-queue__label" for="default-queue-input">Buscar por ID, titular ou banco</label>
+  <div class="default-queue__input-wrap">
+    <span class="default-queue__icon" aria-hidden="true">⌕</span>
+    <input
+      id="default-queue-input"
+      class="default-queue__input"
+      type="search"
+      placeholder="ACC-900002, Kelly, Nimbus, PJ…"
+      autocomplete="off"
+      spellcheck="false"
+      #searchInput
+      (input)="updateSearchQuery(searchInput.value)"
+    />
+  </div>
+  <div class="default-queue__filters">
+    <button type="button" class="default-queue__filter" [class.active]="selectedFilter() === 'all'" (click)="setSelectedFilter('all')">Todas</button>
+    <button type="button" class="default-queue__filter" [class.active]="selectedFilter() === 'hops'" (click)="setSelectedFilter('hops')">Rede Suspeita</button>
+    <button type="button" class="default-queue__filter" [class.active]="selectedFilter() === 'disputed'" (click)="setSelectedFilter('disputed')">Com MED</button>
+    <button type="button" class="default-queue__filter" [class.active]="selectedFilter() === 'recent'" (click)="setSelectedFilter('recent')">Recentes (&lt;30d)</button>
+    <button type="button" class="default-queue__filter" [class.active]="selectedFilter() === 'pj'" (click)="setSelectedFilter('pj')">PJ</button>
+  </div>
+  <div class="default-queue__meta">
+    @if (searchError()) {
+      {{ searchError() }}
+    } @else if (searchResults(); as data) {
+      Exibindo {{ data.accounts.length }} de {{ data.matched_count }} contas correspondentes
+    } @else {
+      Carregando catálogo…
+    }
+  </div>
+</div>
+<div class="default-queue__results">
+  @if (searchResults(); as data) {
+    @for (account of data.accounts; track account.account_id) {
+      <button
+        type="button"
+        app-account-item
+        [account]="account"
+        [active]="account.account_id === queue().current"
+        (selected)="graph.openFromQueue(account.account_id)"
+      ></button>
+    }
+  }
+</div>

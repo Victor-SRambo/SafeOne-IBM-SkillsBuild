@@ -1,0 +1,32 @@
+<header class="topbar graph__header">
+  <div class="brand">
+    <div class="brand__logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32">
+        <path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z" fill="#2563eb" />
+        <path d="m10.5 16 4 4 7-8" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
+    <div class="brand__title">SafeOne</div>
+  </div>
+  <div class="graph__header-actions">
+    <button type="button" class="btn--top" id="btn-theme" (click)="toggleTheme()" title="Alternar entre modo Claro Pericial e modo Escuro SOC">
+      <span id="theme-icon">{{ darkTheme ? '☀' : '☾' }}</span>
+      <span id="theme-label">{{ darkTheme ? 'Claro Pericial' : 'Escuro SOC' }}</span>
+    </button>
+    <button type="button" class="btn--top btn--top-accent" id="btn-watson" [attr.aria-expanded]="watson.open()" (click)="watson.toggle()" aria-controls="watson-panel">
+      ✦ SafeOne AI
+    </button>
+  </div>
+</header>
+<div
+  class="graph__layout"
+  [class.query__collapsed]="graph.isQueryCollapsed()"
+  [class.inspector__open]="graph.inspectorVisible()"
+  [class.context__rail-closed]="graph.inspectorClosed()"
+>
+  <aside app-account-lookup></aside>
+  <main app-graph-workspace>
+    <app-safeone-chatbot #watson />
+  </main>
+  <aside app-dossier-lookup></aside>
+</div>

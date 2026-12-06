@@ -1,0 +1,108 @@
+@if (panel.view(); as view) {
+  @if (view.desk.decision) {
+    <div class="decision__body">
+      <div class="post__decision-banner" [class.approved]="view.desk.decision.status === 'aprovado'" [class.rejected]="view.desk.decision.status !== 'aprovado'">
+        <div>
+          <div class="decision-result__result-title">
+            {{ view.desk.decision.status === 'aprovado' ? '✓ Decisão Executada (' + view.desk.decision.executed_count + ' ações)' : '✕ Caso Rejeitado — Nenhuma Ação Executada' }}
+          </div>
+          <div class="small margin__top-3">
+            Assinado por
+            <strong>{{ view.desk.decision.decided_by }}</strong>
+            às
+            {{ time(view.desk.decision.decided_at) }}
+            @if (view.desk.decision.status === 'aprovado') {
+              · Bloqueio estimado na simulação:
+              <strong>{{ money.format(view.desk.decision.amount_preserved_cascade) }}</strong>
+              · Ordens MED simuladas:
+              <strong>{{ money.format(view.desk.decision.amount_requested_back) }}</strong>
+            }
+          </div>
+          @if (view.desk.decision.technical_note) {
+            <div class="small muted margin__top-5">
+              <strong>Parecer registrado:</strong>
+              "{{ view.desk.decision.technical_note }}"
+            </div>
+          }
+          @if (view.desk.decision.generated_report) {
+            <div class="decision__report-preview decision-result__saved-report" [innerHTML]="view.savedReportHtml"></div>
+          }
+        </div>
+        <div class="decision-result__result-buttons">
+          @if (view.desk.decision.status === 'aprovado' && !view.desk.notifications) {
+            <button type="button" class="btn btn--primary" (click)="panel.createNotices()" [disabled]="panel.noticesBusy()">✉ Redigir Avisos (Titular e Vítimas)</button>
+          }
+          @if (view.desk.weight_update?.status === 'applied') {
+            <button type="button" class="btn btn--secondary" data-weight-complaint-toggle (click)="toggleComplaint()">Contestar alteração de pesos</button>
+          }
+        </div>
+      </div>
+      @if (view.desk.weight_update?.status === 'pending') {
+        <div class="risk__ai-result">SafeOne AI está avaliando os pesos automaticamente…</div>
+      }
+      @if (view.desk.weight_update?.status === 'failed') {
+        <div class="risk__ai-result">
+          Não foi possível atualizar os pesos automaticamente. Os pesos anteriores foram mantidos.
+          <button type="button" class="btn btn--secondary" data-weight-retry (click)="panel.retryWeightUpdate()" [disabled]="panel.retryBusy()">Tentar novamente</button>
+        </div>
+      }
+      @if (view.desk.weight_update?.status === 'applied') {
+        <div class="risk__ai-result">
+          <strong>Pesos atualizados automaticamente</strong>
+          <p>
+            {{ view.desk.weight_update.case_count + (view.desk.weight_update.reference_count || 0) }}
+            casos considerados.
+          </p>
+          <p>{{ view.desk.weight_update.explanation }}</p>
+          @for (weight of entries(view.desk.weight_update.weights); track weight[0]) {
+            <div>
+              {{ weightLabel(view.weights, weight[0]) }}:
+              {{ number.format(view.desk.weight_update.before[weight[0]]) }}
+              →
+              <strong>{{ number.format(weight[1]) }}</strong>
+            </div>
+          }
+          <form data-weight-complaint-form (submit)="$event.preventDefault(); panel.submitComplaint(complaintMessage.value)" [hidden]="!panel.complaintVisible()">
+            <label>
+              Explique sua queixa
+              <textarea #complaintMessage class="input__text" name="message" maxlength="2000" required rows="3"></textarea>
+            </label>
+            <button class="btn btn--primary" type="submit" [disabled]="panel.complaintBusy()">Registrar queixa</button>
+          </form>
+          @if (view.desk.weight_complaints?.length) {
+            <p>
+              {{ view.desk.weight_complaints.length }}
+              {{ view.desk.weight_complaints.length === 1 ? 'queixa registrada' : 'queixas registradas' }}
+              para revisão.
+            </p>
+          }
+        </div>
+      }
+      <app-decision-notifications />
+      @if (view.desk.feedback && !view.desk.weight_update) {
+        <div class="notice__card decision-result__feedback-card">
+          <div class="decision-result__feedback-title">
+            Ciclo de Aprendizado Supervisionado Concluído ({{ view.desk.feedback.label === 'fraude' ? 'Fraude Confirmada' : 'Falso Positivo Legítimo' }})
+          </div>
+          <div class="small margin__top-3">
+            Recalibração do Score desta conta após ajuste de pesos:
+            <strong class="mono">
+              {{ number.format(view.desk.feedback.score_before) }} →
+              {{ number.format(view.desk.feedback.score_after_learning) }}
+            </strong>
+            .
+          </div>
+          <div class="small muted margin__top-4">
+            @for (change of changeEntries(view.desk.feedback.weight_changes); track change[0]) {
+              {{ change[0] }}:
+              <span class="mono">{{ number.format(change[1].before) }} → {{ number.format(change[1].after) }}</span>
+              ·
+            } @empty {
+              Nenhum sinal com intensidade >= 50% para recalibrar.
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

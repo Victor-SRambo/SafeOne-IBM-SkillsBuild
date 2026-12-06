@@ -1,0 +1,21 @@
+<div class="dossier-lookup__label-bar"><span class="dossier-lookup__title">Inspetor</span></div>
+<header app-dossier-header></header>
+<button
+  type="button"
+  class="dossier-lookup__toggle"
+  (click)="graph.toggleInspector()"
+  [attr.aria-expanded]="!graph.inspectorClosed()"
+  [attr.aria-label]="graph.inspectorClosed() ? 'Abrir inspetor' : 'Fechar inspetor'"
+  [title]="graph.inspectorClosed() ? 'Abrir inspetor' : 'Fechar inspetor'"
+>
+  {{ graph.inspectorClosed() ? '‹' : '›' }}
+</button>
+<nav app-dossier-tabs role="tablist" aria-label="Informações da conta"></nav>
+<app-financial-tab />
+<app-risk-tab />
+<app-med-tab />
+<app-ledger-tab />
+<div class="context__body inspector__scroll" aria-live="polite" [class.ledger__expanded]="consoleView.ledgerExpanded()" [hidden]="!consoleView.contextVisible()">
+  {{ consoleView.contextMessage() }}
+</div>
+<app-decision-tab />

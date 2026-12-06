@@ -1,0 +1,108 @@
+@if (panel.view(); as view) {
+  @if (!view.desk.decision && view.desk.proposed_actions.length) {
+    <div class="decision__subtabs" role="tablist" aria-label="Etapas da decisão">
+      <button type="button" role="tab" data-decision-subtab="actions" (click)="panel.selectSubtab('actions')" [attr.aria-selected]="view.subtab === 'actions'">
+        Escolher ações
+      </button>
+      <button type="button" role="tab" data-decision-subtab="report" (click)="panel.selectSubtab('report')" [attr.aria-selected]="view.subtab === 'report'">Relatório</button>
+    </div>
+    <div class="decision__ai" data-decision-panel="actions" [hidden]="view.subtab !== 'actions'">
+      <div class="risk__ai-controls">
+        <span class="ledger__watson-icon" aria-hidden="true">✦</span>
+        <span>Selecione as ações para o caso.</span>
+        <button type="button" class="btn btn--primary" data-decision-ai (click)="panel.requestActionSuggestions()" [disabled]="view.analysis?.busy">
+          {{ view.analysis?.busy ? 'Analisando…' : 'Sugerir ações com SafeOne AI' }}
+        </button>
+      </div>
+      <div class="risk__ai-result" role="status" aria-live="polite">
+        {{ view.analysis?.busy ? 'SafeOne AI está analisando o caso…' : view.analysis?.text || '' }}
+      </div>
+    </div>
+  }
+  @if (!view.desk.proposed_actions.length && !view.desk.decision) {
+    <div class="decision__body">
+      <p class="decision-actions__empty-actions">
+        <strong>Nenhuma medida restritiva proposta:</strong>
+        {{ view.desk.justification }}
+      </p>
+    </div>
+  } @else if (!view.desk.decision) {
+    <div class="decision__body" data-decision-panel="actions" [hidden]="view.subtab !== 'actions'">
+      <div class="decision__justification">
+        <strong>Fundamentação:</strong>
+        {{ view.summary }} Saldo líquido (24h):
+        <strong>{{ money.format(view.netWindow) }}</strong>
+        .
+      </div>
+      <div class="table__scroll decision__actions-table">
+        <table class="forensic__table">
+          <colgroup>
+            <col class="decision-actions__action-column--1" />
+            <col class="decision-actions__action-column--2" />
+            <col class="decision-actions__action-column--3" />
+            <col class="decision-actions__action-column--4" />
+            <col class="decision-actions__action-column--5" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Exec.</th>
+              <th>ID</th>
+              <th>Ação Proposta</th>
+              <th>Justificativa Específica</th>
+              <th class="num">Impacto Financeiro</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (action of view.desk.proposed_actions; track action.action_id) {
+              <tr
+                class="decision__action-row"
+                data-action-row
+                (click)="toggleActionRow($event)"
+                (pointerenter)="panel.hoverAction(action.action_id)"
+                (pointerleave)="panel.hoverAction(null)"
+                [attr.data-action-id]="action.action_id"
+              >
+                <td>
+                  <input
+                    type="checkbox"
+                    [attr.data-toggle-action]="action.action_id"
+                    (change)="panel.toggleSelection(action.action_id, $any($event.target).checked)"
+                    [checked]="view.selected.includes(action.action_id)"
+                    [attr.aria-label]="'Selecionar ' + action.action_id"
+                  />
+                </td>
+                <td class="mono">
+                  <strong>{{ action.action_id }}</strong>
+                </td>
+                <td>
+                  <strong>{{ action.label }}</strong>
+                </td>
+                <td class="small">{{ action.reason }}</td>
+                <td class="num">
+                  <strong [class.decision-actions__amount--block]="action.type === 'bloquear_conta'" [class.decision-actions__amount--return]="action.type !== 'bloquear_conta'">
+                    {{ action.type === 'bloquear_conta' ? 'Preserva ~' + money.format(action.estimated_preserved || 0) : 'Devolução ' + money.format(action.amount || 0) }}
+                  </strong>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="decision__sim-strip">
+        <div>
+          <strong>Ações selecionadas: {{ view.selected.length }}/{{ view.desk.proposed_actions.length }}</strong>
+          <span class="decision__select-controls">
+            <button type="button" class="btn--link-corr" data-select-actions="all" (click)="panel.setAllActionsSelected(true)">Selecionar todas</button>
+            <button type="button" class="btn--link-corr" data-select-actions="none" (click)="panel.setAllActionsSelected(false)">Desmarcar todas</button>
+          </span>
+        </div>
+        <div class="decision__sim-values">
+          Bloqueio estimado:
+          <strong class="decision-actions__amount--block">{{ money.format(view.selectedPreserved) }}</strong>
+          · Ordens MED:
+          <strong class="decision-actions__amount--return">{{ money.format(view.selectedReturns) }}</strong>
+        </div>
+      </div>
+    </div>
+  }
+}

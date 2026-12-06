@@ -1,0 +1,48 @@
+<div class="graph__titlebar">
+  <div>
+    <div class="graph__heading">
+      <h1>Grafo de Vínculos e Camadas</h1>
+      <span id="graph-score">
+        @if (graph.score() !== null) {
+          <span class="score__pill" [class]="scoreTone(graph.score() ?? 0)">Score {{ number.format(graph.score() ?? 0) }}</span>
+        }
+      </span>
+    </div>
+    <span id="graph-account" class="small muted">{{ graph.account() }}</span>
+  </div>
+  <div class="graph__title-actions">
+    <label class="qcheck__label">
+      <input type="checkbox" id="group-origins" [checked]="graph.grouped()" #groupOrigins (change)="graph.setGroupOrigins(groupOrigins.checked)" />
+      Agrupar origens sem MED
+    </label>
+  </div>
+</div>
+<div class="graph__viewport">
+  <div class="graph__footer">
+    <div class="viz__legend graph__legend">
+      <span class="leg__item">
+        <i class="leg__swatch legend--entry"></i>
+        Entrada / Origem
+      </span>
+      <span class="leg__item">
+        <i class="leg__swatch legend--dispute"></i>
+        Contestação MED / Salto Recente (&lt;30d)
+      </span>
+      <span class="leg__item">
+        <i class="leg__swatch legend--retained"></i>
+        Saldo Retido Preservável
+      </span>
+      <span class="leg__item">
+        <i class="leg__swatch legend--established"></i>
+        Conta Antiga Estabelecida (&ge;90d)
+      </span>
+    </div>
+  </div>
+  <app-graph-view />
+  <div class="graph__bottom-bar">
+    <div class="graph__hint">
+      Role para ampliar ou reduzir · Arraste para mover · Clique para inspecionar · Clique direito no nó para abrir seu grafo
+    </div>
+  </div>
+  <ng-content />
+</div>

@@ -1,0 +1,30 @@
+@use '../../../dossier-shared' as shared;
+
+@include shared.content;
+@include shared.epistemic;
+
+:host {
+  display: contents;
+}
+
+svg.cascade__bar-track {
+  display: block;
+  width: 100%;
+}
+
+.cascade {
+  &__bar-box {
+    padding: 12px 15px;
+    background: var(--bg-calc);
+    border-bottom: 1px solid var(--border-calc);
+  }
+
+  &__bar-track {
+    height: 12px;
+    background: var(--slate-200);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    margin: 8px 0;
+  }
+}

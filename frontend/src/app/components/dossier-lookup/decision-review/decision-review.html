@@ -1,0 +1,28 @@
+@if (decisions.review(); as review) {
+  <div class="decision-review__review" role="region" aria-label="Revisão da decisão">
+    <strong>{{ review.approve ? 'Confirmar aprovação da simulação' : 'Confirmar rejeição do caso' }}</strong>
+    <p>Analista: {{ review.analyst }} · Conta: {{ review.accountId }}</p>
+    @if (review.approve) {
+      <ul>
+        @for (action of review.actions; track action.action_id) {
+          <li>{{ action.action_id }} — {{ action.label }}</li>
+        }
+      </ul>
+    } @else {
+      <p>As ações propostas serão descartadas e o caso será registrado como falso positivo.</p>
+    }
+    <div class="decision-review__buttons">
+      <button type="button" class="btn btn--secondary" (click)="decisions.cancelDecisionReview()">Cancelar</button>
+      <button
+        type="button"
+        class="btn"
+        [class.btn--primary]="review.approve"
+        [class.btn--danger]="!review.approve"
+        [disabled]="decisions.busy()"
+        (click)="decisions.confirmDecision(review.approve)"
+      >
+        Confirmar {{ review.approve ? 'aprovação' : 'rejeição' }}
+      </button>
+    </div>
+  </div>
+}

@@ -1,0 +1,61 @@
+:host {
+  width: 100%;
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 7px 9px;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+}
+
+:host:hover { border-color: var(--blue-500); }
+
+:host(.active) {
+  border-color: var(--blue-600);
+  background: var(--blue-50);
+}
+
+.account-item__primary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-item__secondary {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.account-item__account-label,
+.account-item__amount {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-item__account-label {
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.account-item__tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.account-item__tag.tag--severe {
+  background: var(--red-50);
+  border-color: var(--red-100);
+  color: var(--red-600);
+}

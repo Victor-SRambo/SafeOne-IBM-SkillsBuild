@@ -1,0 +1,146 @@
+@if (data(); as view) {
+  <div class="context__body inspector__scroll ledger__expanded">
+    <div class="ep__box ep__box--fact">
+      <div class="context__section-content">
+        <div class="decision__subtabs" role="tablist" aria-label="Consulta do livro-razão">
+          <button type="button" role="tab" [attr.aria-selected]="view.subtab === 'transactions'" (click)="action('subtab', 'transactions')">Transações</button>
+          <button type="button" role="tab" [attr.aria-selected]="view.subtab === 'watson'" (click)="action('subtab', 'watson')">Pesquisa com SafeOne AI</button>
+        </div>
+        @if (view.subtab === 'watson') {
+          <form class="ledger__watson-form" (submit)="$event.preventDefault(); action('search', query.value)">
+            <div class="ledger__watson-controls">
+              <span class="ledger__watson-icon">✦</span>
+              <input
+                #query
+                [value]="view.message"
+                aria-label="Descreva as transações que deseja encontrar"
+                maxlength="1000"
+                required
+                placeholder="Descreva o que deseja encontrar"
+                [disabled]="view.busy"
+                (input)="action('input', query.value)"
+              />
+              <button type="submit" class="btn btn--primary" [disabled]="view.busy">
+                {{ view.busy ? 'Consultando…' : 'Pergunte ao SafeOne AI' }}
+              </button>
+            </div>
+            <p class="ledger__watson-status" role="status">{{ view.status }}</p>
+          </form>
+        } @else {
+          <div class="ledger-view__toolbar">
+            <div class="filter__pills ledger-view__filters">
+              @for (filter of view.filters; track filter.key) {
+                <button type="button" class="fpill" [class.active]="view.filter === filter.key" (click)="action('filter', filter.key)">
+                  {{ filter.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+        @if (view.records.length) {
+          <div class="table__scroll ledger-view__table">
+            <table class="forensic__table">
+              <thead>
+                <tr>
+                  @if (view.activeFilter === 'disputes') {
+                    <th>Transação</th>
+                    <th>Vítima / Banco Origem</th>
+                    <th>Conta Recebedora</th>
+                    <th>Relato da Vítima</th>
+                    <th>Reação após Pix</th>
+                    <th class="num">Valor Contestado</th>
+                  } @else {
+                    <th>TX ID</th>
+                    <th>Horário</th>
+                    <th>Camada</th>
+                    <th>Origem</th>
+                    <th>Destino</th>
+                    <th>Canal</th>
+                    <th class="num">Valor</th>
+                    <th>Situação</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of view.records; track item.tx_id || item.transaction_id) {
+                  <tr
+                    [class.row--disputed]="view.activeFilter === 'disputes' || item.disputed"
+                    [class.row--highlighted]="view.selected === (item.tx_id || item.transaction_id)"
+                    [attr.data-ledger-tx]="item.tx_id || item.transaction_id"
+                    (click)="action('select', item.tx_id || item.transaction_id)"
+                    (pointerenter)="action('hover', item.tx_id || item.transaction_id)"
+                    (pointerleave)="action('leave')"
+                  >
+                    @if (view.activeFilter === 'disputes') {
+                      <td class="mono">{{ item.transaction_id }}</td>
+                      <td>
+                        <strong>{{ item.src_account_id }}</strong>
+                        ·
+                        {{ item.src_holder }}
+                        <div class="small muted">
+                          {{ item.src_institution }}
+                        </div>
+                      </td>
+                      <td class="mono">
+                        {{ item.dst_account_id }}
+                        @if (!item.is_direct) {
+                          <span class="mini__tag tag--severe">A Montante</span>
+                        }
+                      </td>
+                      <td>{{ item.reason }}</td>
+                      <td class="mono">
+                        {{ item.victim_reaction_minutes == null ? '—' : '+' + number.format(item.victim_reaction_minutes) + ' min' }}
+                      </td>
+                      <td class="num">
+                        <strong>{{ money.format(item.amount) }}</strong>
+                      </td>
+                    } @else {
+                      <td class="mono">{{ item.tx_id }}</td>
+                      <td class="mono">
+                        {{ time(item.at) }}
+                        <span class="muted">(-{{ number.format(item.minutes_ago ?? 0) }}m)</span>
+                      </td>
+                      <td>
+                        <span
+                          class="hop--badge"
+                          [class.hop--in]="(item.hop_level ?? 0) < 0"
+                          [class.hop--out1]="item.hop_level === 1"
+                          [class.hop--out2]="(item.hop_level ?? 0) >= 2"
+                        >
+                          {{ item.direction_label }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="mono">{{ item.src_account_id }}</span>
+                        <div class="small muted">{{ item.src_institution }} · {{ item.src_age_days }}d</div>
+                      </td>
+                      <td>
+                        <span class="mono">{{ item.dst_account_id }}</span>
+                        <div class="small muted">{{ item.dst_institution }} · {{ item.dst_age_days }}d</div>
+                      </td>
+                      <td class="mono">{{ item.channel }}</td>
+                      <td class="num">
+                        <strong>{{ money.format(item.amount) }}</strong>
+                      </td>
+                      <td>
+                        @if (item.disputed) {
+                          <span class="mini__tag tag--severe ledger__dispute-badge">⚑ Contestada MED</span>
+                        } @else {
+                          <span class="muted small">Liquidada</span>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="context__note context__section-text">
+            {{ view.subtab === 'watson' && !view.hasWatsonFilter ? 'Descreva as transações que deseja encontrar.' : 'Nenhum registro para o filtro selecionado.' }}
+          </p>
+        }
+      </div>
+    </div>
+  </div>
+}

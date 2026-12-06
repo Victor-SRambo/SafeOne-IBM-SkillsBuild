@@ -1,0 +1,54 @@
+<section #panel class="watson__panel" id="watson-panel" aria-label="Chat com o SafeOne AI" [hidden]="!open()" [class.watson__panel--busy]="busy()">
+  <header
+    class="watson__head"
+    (pointerdown)="startDrag($event)"
+    (pointermove)="moveDrag($event)"
+    (pointerup)="endDrag($event)"
+    (pointercancel)="endDrag($event)"
+    (lostpointercapture)="endDrag($event)"
+  >
+    <div>
+      <strong>SafeOne AI</strong>
+      <span class="watson__sub">
+        Conta:
+        <span class="mono">{{ target() || 'nenhuma conta aberta' }}</span>
+      </span>
+    </div>
+    <button type="button" class="watson__close" aria-label="Fechar chat" (click)="close()">✕</button>
+  </header>
+  <div class="watson__quick">
+    <button type="button" [disabled]="!target()" (click)="quick('investigate')">Investigar</button>
+    <button type="button" [disabled]="!target()" (click)="quick('trail')">Rastro do dinheiro</button>
+    <button type="button" [disabled]="!target()" (click)="quick('hypotheses')">Hipóteses legítimas</button>
+    <button type="button" (click)="search()">Consultar contas</button>
+    <button type="button" [disabled]="!target() || busy()" (click)="recalibrate(true)" title="Registra como fraude e recalibra os pesos">Era fraude</button>
+    <button type="button" [disabled]="!target() || busy()" (click)="recalibrate(false)" title="Registra como falso positivo e recalibra os pesos">Era legítima</button>
+  </div>
+  <div #list class="watson__messages" aria-live="polite" (click)="messageClick($event)">
+    @for (message of messages(); track $index) {
+      <div class="watson__msg" [class.watson__user]="message.role === 'user'" [class.watson__agent]="message.role === 'agent'">
+        <div [innerHTML]="message.html"></div>
+        @for (option of message.options || []; track option.account_id) {
+          <button type="button" class="watson__acc" (click)="openAccount(option.account_id)">
+            {{ option.account_id }} · {{ option.holder }}
+            @if (option.score !== null) {
+              · score {{ number.format(option.score) }}
+            }
+          </button>
+        }
+      </div>
+    }
+    @if (busy()) {
+      <div class="watson__msg watson__agent">
+        <span class="watson__typing">SafeOne AI está analisando…</span>
+      </div>
+    }
+  </div>
+  <button type="button" class="watson__link" (click)="clearHighlight()">Limpar destaques no grafo</button>
+  <form class="watson__form" (submit)="$event.preventDefault(); submit(input.value)">
+    <textarea #input rows="2" placeholder="Pergunte em linguagem natural… (Enter envia)" (keydown)="keydown($event)"></textarea>
+    <button type="submit" [disabled]="busy()">
+      {{ busy() ? 'Enviando…' : 'Enviar' }}
+    </button>
+  </form>
+</section>

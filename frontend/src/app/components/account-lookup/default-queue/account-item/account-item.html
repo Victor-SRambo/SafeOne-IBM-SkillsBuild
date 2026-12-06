@@ -1,0 +1,25 @@
+<div class="account-item__primary">
+  <span class="account-item__account-label">{{ account.account_id }} · {{ account.holder }}</span>
+  <span>
+    @if (account.is_suspicious_case) {
+      <span class="account-item__tag tag--severe">CASO</span>
+    } @else if (account.is_downstream_hop && account.age_days < 30) {
+      <span class="account-item__tag tag--severe">SALTO</span>
+    }
+    @if (account.disputes_received > 0) {
+      <span class="account-item__tag tag--severe">{{ account.disputes_received }} MED</span>
+    }
+    @if (account.disputes_opened > 0) {
+      <span class="account-item__tag">Vítima MED</span>
+    }
+    @if (account.holder_type === 'PJ') {
+      <span class="account-item__tag">PJ</span>
+    }
+  </span>
+</div>
+<div class="account-item__secondary">
+  <span>{{ account.institution_name }} · {{ account.age_days }}d</span>
+  <span class="account-item__amount">
+    {{ account.inbound_24h > 0 ? 'Entrou ' + currency.format(account.inbound_24h) : 'Sem entrada 24h' }}
+  </span>
+</div>

@@ -1,0 +1,47 @@
+@if (panel.view(); as view) {
+  @if (!view.desk.decision && view.desk.proposed_actions.length) {
+    <div class="decision__body" data-decision-panel="report" [hidden]="view.subtab !== 'report'">
+      <div class="decision__report-count">
+        Ações selecionadas:
+        <strong>{{ view.selected.length }}/{{ view.desk.proposed_actions.length }}</strong>
+      </div>
+      <div class="decision__form-grid">
+        <div class="field__group">
+          <span>
+            Analista responsável:
+            <strong>{{ view.analyst }}</strong>
+          </span>
+        </div>
+        <div class="field__group">
+          <div class="decision__report-label">
+            <span>Relatório da decisão</span>
+            <button type="button" class="btn--link-corr" (click)="panel.generateReport()" [disabled]="view.reportBusy">
+              ✦
+              {{ view.reportBusy ? 'Gerando relatório…' : 'Gerar relatório com SafeOne AI' }}
+            </button>
+          </div>
+          <div
+            id="analyst-note-input"
+            #noteInput
+            (input)="panel.draftChanged()"
+            class="decision__report-preview decision__report-input"
+            contenteditable="true"
+            role="textbox"
+            aria-label="Relatório da decisão"
+            aria-multiline="true"
+            data-placeholder="Digite o texto da decisão…"
+            [innerHTML]="view.draftHtml"
+          ></div>
+        </div>
+      </div>
+      <div class="decision__cta-row">
+        <div class="decision-report-view__buttons">
+          <button type="button" class="btn btn--danger" data-submit-decision="reject" (click)="panel.prepareDecision(false)">✕ Rejeitar Caso (Descartar Ações)</button>
+          <button type="button" class="btn btn--primary" data-submit-decision="approve" (click)="panel.prepareDecision(true)" [disabled]="!view.selected.length">
+            ✓ Aprovar e Executar ({{ view.selected.length }} {{ view.selected.length === 1 ? 'ação' : 'ações' }})
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+}

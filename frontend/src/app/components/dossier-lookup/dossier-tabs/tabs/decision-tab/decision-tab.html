@@ -1,0 +1,13 @@
+@if (panel.view()) {
+  <div class="context__body inspector__scroll" aria-live="polite">
+    <div class="decision decision-view__section">
+      <app-decision-actions />
+      <app-decision-report-view />
+      <app-decision-result />
+      <div class="decision__status" [class.decision__status--error]="panel.statusIsError()" role="status">
+        {{ panel.status() }}
+      </div>
+    </div>
+  </div>
+}
+<app-decision-review />

@@ -1,0 +1,79 @@
+<div class="case__queue-list" id="case-queue-list">
+  @if (queueError()) {
+    <div class="small muted">{{ queueError() }}</div>
+  } @else {
+    @for (item of queue().cases; track item.account_id) {
+      <button
+        type="button"
+        class="qcase--card"
+        [class]="'sev--' + scoreTone(item.score)"
+        [class.active]="item.account_id === queue().current"
+        (click)="graph.openFromQueue(item.account_id)"
+      >
+        <div class="qcase--top">
+          <span class="qcase--id">{{ item.case_id }} · {{ item.account_id }}</span>
+          <span class="score__pill" [class]="scoreTone(item.score)">Score {{ number.format(item.score) }}</span>
+        </div>
+        <div class="qcase--holder">{{ item.holder }} ({{ item.holder_type }})</div>
+        <div class="qcase--sub">{{ item.institution_name }} · conta de {{ item.age_days }} dias</div>
+        <div class="qcase--metrics">
+          <span class="mini__tag">Repasse {{ number.format(item.pass_through_pct) }}%</span>
+          @if (item.min_lag_minutes !== null) {
+            <span class="mini__tag">Dwell {{ item.min_lag_minutes }}m</span>
+          }
+          @if (item.disputes_count) {
+            <span class="mini__tag tag--severe">⚑ {{ item.disputes_count }} MED</span>
+          }
+        </div>
+        <div class="qcase--status">
+          <span>{{ item.typology.label }}</span>
+          <strong [class.qcase--approved]="item.decision_status === 'aprovado'">
+            {{ item.decision_status === 'aprovado' ? '✓ Aprovado' : item.decision_status === 'rejeitado' ? '✕ Rejeitado (' + item.decided_by + ')' : '● Aguardando decisão' }}
+          </strong>
+        </div>
+      </button>
+    } @empty {
+      <div class="small muted">Nenhum alerta acima do limiar.</div>
+    }
+  }
+</div>
+
+<div class="Shortcuts__box">
+  <div class="shortcuts__title">Cenários de Referência (1 clique)</div>
+  <div class="shortcut__grid">
+    <button type="button" class="shortcut__chip chip--critical" (click)="graph.openFromQueue('ACC-900001')">
+      <span class="mono">ACC-900001</span>
+      <small>Coletora Laranja (Score 100)</small>
+    </button>
+    <button type="button" class="shortcut__chip chip--critical" (click)="graph.openFromQueue('ACC-900002')">
+      <span class="mono">ACC-900002</span>
+      <small>1º Salto · Repassadora</small>
+    </button>
+    <button type="button" class="shortcut__chip chip--critical" (click)="graph.openFromQueue('ACC-900004')">
+      <span class="mono">ACC-900004</span>
+      <small>2º Salto · Conta Cofre (4d)</small>
+    </button>
+    <button type="button" class="shortcut__chip chip--warn" (click)="graph.openFromQueue('ACC-900020')">
+      <span class="mono">ACC-900020</span>
+      <small>República · Falso Positivo</small>
+    </button>
+    <button type="button" class="shortcut__chip chip--safe" (click)="graph.openFromQueue('ACC-900010')">
+      <span class="mono">ACC-900010</span>
+      <small>Padaria PJ · Legítima</small>
+    </button>
+  </div>
+</div>
+
+@if (queue().recent.length) {
+  <div id="recent-investigations-wrap" class="recent__wrap">
+    <div class="shortcuts__title">Contas Inspecionadas na Sessão</div>
+    <div id="recent-investigations-list" class="recent__list">
+      @for (item of queue().recent; track item.id) {
+        <button type="button" class="shortcut__chip" [class.chip--critical]="item.id === queue().current" (click)="graph.openFromQueue(item.id)">
+          <span class="mono">{{ item.id }}</span>
+          <small>{{ item.holder }} · Score {{ item.score != null ? number.format(item.score) : '—' }}</small>
+        </button>
+      }
+    </div>
+  </div>
+}
