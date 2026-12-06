@@ -1,0 +1,50 @@
+<button
+  class="dossier-tabs__tab"
+  [class.active]="graph.inspectorTab() === 'financeiro'"
+  role="tab"
+  type="button"
+  (click)="graph.selectInspectorTab('financeiro')"
+  [attr.aria-selected]="graph.inspectorTab() === 'financeiro'"
+>
+  Financeiro
+</button>
+<button
+  class="dossier-tabs__tab"
+  [class.active]="graph.inspectorTab() === 'risco'"
+  role="tab"
+  type="button"
+  (click)="graph.selectInspectorTab('risco')"
+  [attr.aria-selected]="graph.inspectorTab() === 'risco'"
+>
+  Risco
+</button>
+<button
+  class="dossier-tabs__tab"
+  [class.active]="graph.inspectorTab() === 'med'"
+  role="tab"
+  type="button"
+  (click)="graph.selectInspectorTab('med')"
+  [attr.aria-selected]="graph.inspectorTab() === 'med'"
+>
+  MED
+</button>
+<button
+  class="dossier-tabs__tab"
+  [class.active]="graph.inspectorTab() === 'razao'"
+  role="tab"
+  type="button"
+  (click)="graph.selectInspectorTab('razao')"
+  [attr.aria-selected]="graph.inspectorTab() === 'razao'"
+>
+  Livro-Razão
+</button>
+<button
+  class="dossier-tabs__tab"
+  [class.active]="graph.inspectorTab() === 'decisao'"
+  role="tab"
+  type="button"
+  (click)="graph.selectInspectorTab('decisao')"
+  [attr.aria-selected]="graph.inspectorTab() === 'decisao'"
+>
+  Decisão
+</button>

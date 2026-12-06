@@ -1,0 +1,47 @@
+:host {
+  display: flex;
+  border-bottom: 1px solid var(--border-subtle);
+  flex: none;
+  background: var(--bg-surface);
+}
+
+:host .dossier-tabs__tab {
+  flex: 1;
+  padding: 6px 3px;
+  line-height: 1.25;
+}
+
+:host {
+  overflow-x: auto;
+}
+
+:host .dossier-tabs__tab {
+  white-space: nowrap;
+}
+
+
+.dossier-tabs__tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 9px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.dossier-tabs__tab:hover {
+  color: var(--text-primary);
+}
+
+.dossier-tabs__tab.active {
+  color: var(--blue-600);
+  border-bottom-color: var(--blue-600);
+  background: var(--bg-subtle);
+}

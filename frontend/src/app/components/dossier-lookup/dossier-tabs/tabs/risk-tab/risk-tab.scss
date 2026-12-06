@@ -1,0 +1,69 @@
+@use '../../../dossier-shared' as shared;
+
+@include shared.content;
+@include shared.epistemic;
+@include shared.ai-indicators;
+
+.risk-view {
+  &__signal {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+
+  &__signal .signal__meter {
+    display: block;
+  }
+
+  &__signal-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 600;
+  }
+
+  &__signal-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  &__signal-link:focus-visible {
+    outline: 2px solid var(--indigo-600);
+    outline-offset: 2px;
+  }
+
+  &__risk-row {
+    cursor: pointer;
+  }
+
+  &__risk-row td {
+    vertical-align: middle;
+    text-align: center;
+  }
+
+  &__risk-row:hover {
+    background: var(--bg-subtle);
+  }
+
+  &__risk-row.active {
+    background: var(--bg-calc);
+    outline: 2px solid var(--indigo-600);
+    outline-offset: -2px;
+  }
+
+  &__signal p {
+    color: var(--text-secondary);
+    margin: 4px 0 0;
+    font-weight: 400;
+  }
+}
+
+:host {
+  display: contents;
+}

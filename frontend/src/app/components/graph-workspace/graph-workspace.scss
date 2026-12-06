@@ -1,0 +1,271 @@
+.legend--entry {
+  background: #3b82f6;
+}
+
+.legend--dispute {
+  background: #dc2626;
+}
+
+.legend--retained {
+  background: #10b981;
+}
+
+.legend--established {
+  background: #64748b;
+}
+
+
+main[app-graph-workspace] {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-canvas);
+
+  .graph {
+    &__titlebar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    &__titlebar h1 {
+      font-size: 15px;
+      margin: 0 0 3px;
+    }
+
+    &__heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    &__title-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+
+
+
+
+
+
+
+
+    &__viewport {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+
+    &__footer {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    &__legend {
+      display: inline-flex;
+      max-width: 100%;
+      gap: 8px 12px;
+      padding: 7px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+    }
+
+    &__bottom-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 1;
+      padding: 6px 12px;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    &__hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+
+
+
+  }
+
+  #graph-score {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+}
+
+
+
+
+main[app-graph-workspace] {
+.viz {
+  &__module {
+    overflow: hidden;
+  }
+
+  &__toolbar {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: var(--bg-subtle);
+  }
+
+  &__switcher {
+    display: inline-flex;
+    background: var(--slate-200);
+    padding: 3px;
+    border-radius: 7px;
+    gap: 2px;
+  }
+
+  &__tab {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition:
+      background 0.14s,
+      color 0.14s;
+  }
+
+  &__tab.active {
+    background: var(--bg-surface);
+    color: var(--blue-600);
+    box-shadow: var(--shadow-sm);
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  &__explain-bar {
+    padding: 6px 14px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+}
+
+.leg {
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  &__swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+}
+
+.viz {
+  &__stage {
+    width: 100%;
+    min-height: 360px;
+    max-height: 510px;
+    overflow: auto;
+    background: radial-gradient(circle, var(--viz-grid) 1px, transparent 1px);
+    background-size: 18px 18px;
+    position: relative;
+  }
+
+  &__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* Interatividade SVG (Cross-Highlighting) */
+
+.g__node,
+.sankey__node,
+.sankey__link,
+.g__edge {
+  cursor: pointer;
+  transition:
+    opacity 0.16s ease,
+    filter 0.16s ease;
+}
+
+.dimmed {
+  opacity: 0.2 !important;
+}
+
+.highlighted rect.node__card,
+.sankey__node.highlighted rect {
+  stroke-width: 2.8px !important;
+  filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.35));
+}
+
+.g__edge.highlighted path.edge__line {
+  stroke-width: 3.4px !important;
+}
+
+/* Linha do Tempo Forense */
+
+
+}
+
+
+main[app-graph-workspace] {
+.qcheck__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+}

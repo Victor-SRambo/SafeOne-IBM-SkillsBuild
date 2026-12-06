@@ -1,0 +1,23 @@
+@if (panel.view(); as view) {
+  @if (view.desk.notifications; as notices) {
+    <div>
+      <div class="decision-notifications__notifications-heading">
+        <strong>Comunicações Institucionais Geradas ({{ notices.messages.length }})</strong>
+        <button type="button" class="btn--link-corr" (click)="copyNotices()">Copiar textos</button>
+      </div>
+      @for (message of notices.messages; track $index) {
+        <div class="notice__card">
+          <div class="small">
+            <strong>Destinatário: {{ message.audience === 'titular' ? 'Titular Bloqueado' : 'Vítima Contestante' }}</strong>
+            (
+            <span class="mono">{{ message.account_id }}</span>
+            )
+          </div>
+          <div class="small muted decision-notifications__notice-message">
+            {{ message.message }}
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

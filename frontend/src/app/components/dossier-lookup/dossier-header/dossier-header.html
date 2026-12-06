@@ -1,0 +1,33 @@
+<div class="inspector__card" aria-live="polite">
+  @if (identity(); as info) {
+    @if (info.loading) {
+      Carregando {{ info.loading }}…
+    }
+    @if (info.account; as account) {
+      <div class="dossier-header__name">
+        <h2>{{ account.holder }}</h2>
+        <span class="score__pill" [class]="scoreTone(info.score ?? 0)">Score {{ number.format(info.score ?? 0) }}/100</span>
+      </div>
+      <div class="dossier-header__meta">
+        <span class="dossier-header__account-id">{{ account.account_id }}</span>
+        · {{ account.holder_type }} · {{ account.institution_name }}
+      </div>
+      <div class="dossier-header__indicators">
+        <span class="mini__tag">{{ number.format(account.age_days) }} dias</span>
+        @if (info.directDisputes) {
+          <span class="mini__tag tag--severe">⚑ {{ number.format(info.directDisputes) }} MED</span>
+        }
+        <span class="mini__tag">Repasse {{ number.format(info.passThrough ?? 0) }}%</span>
+        @if (info.dwell != null) {
+          <span class="mini__tag">Dwell {{ number.format(info.dwell) }}m</span>
+        }
+        <span class="dossier-header__hypothesis">
+          <strong>Hipótese:</strong>
+          {{ info.typology }}
+        </span>
+      </div>
+    }
+  } @else {
+    Selecione um nó no grafo.
+  }
+</div>

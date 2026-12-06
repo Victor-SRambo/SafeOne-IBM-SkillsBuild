@@ -1,0 +1,77 @@
+@use '../../../../dossier-shared' as shared;
+
+@include shared.controls-and-tables;
+
+@include shared.ai-indicators;
+
+:host {
+  display: contents;
+}
+
+.decision-result__result-title {
+  font-weight: 700;
+  font-size: 13.5px;
+}
+.margin {
+  &__top-3 {
+    margin-top: 3px;
+  }
+  &__top-4 {
+    margin-top: 4px;
+  }
+  &__top-5 {
+    margin-top: 5px;
+  }
+}
+.decision-result {
+  &__saved-report {
+    margin-top: 10px;
+  }
+  &__result-buttons {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  &__feedback-card {
+    background: var(--bg-calc);
+    border-color: var(--border-calc);
+  }
+  &__feedback-title {
+    font-weight: 700;
+  }
+}
+
+
+.post {
+  &__decision-banner {
+    padding: 11px 14px;
+    border-radius: 7px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__decision-banner.approved {
+    background: var(--green-50);
+    border: 1px solid var(--green-500);
+  }
+
+  &__decision-banner.rejected {
+    background: var(--slate-100);
+    border: 1px solid var(--border-strong);
+  }
+}
+
+.input__text,
+.input__area {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 7px 10px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+}

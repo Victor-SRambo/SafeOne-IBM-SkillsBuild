@@ -1,0 +1,51 @@
+@if (data(); as view) {
+  <div class="context__body inspector__scroll">
+    <div class="inspector__card">
+      <div class="ep__box ep__box--fact context__facts">
+        <div class="ep__head">
+          <span class="epistemic--badge epistemic--fact">■ Decomposição do score · {{ number.format(view.score) }}/100</span>
+        </div>
+        <div class="context__section-content">
+          <p class="context__note context__section-text">Selecione um sinal para destacar as evidências disponíveis no grafo.</p>
+          <table class="context__table">
+            <tbody>
+              @for (item of view.signals; track item.name) {
+                <tr class="risk-view__risk-row" [class.active]="view.active === item.name" (pointerenter)="action('hover', item.name)" (pointerleave)="action('leave')">
+                  <th scope="row">
+                    <button type="button" class="risk-view__signal-link" (click)="action('select', item.name)">
+                      {{ item.label }}
+                    </button>
+                    <div class="context__note">{{ item.evidence }}</div>
+                  </th>
+                  <td>{{ number.format(item.points_contribution) }} / {{ number.format(item.max_points) }} pts</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="ep__box ep__box--fact context__facts">
+        <div class="ep__head">
+          <span class="epistemic--badge epistemic--fact">■ Hipóteses alternativas legítimas</span>
+        </div>
+        <div class="context__section-content">
+          @for (item of view.alternatives; track $index) {
+            <p class="context__section-text">{{ item }}</p>
+          } @empty {
+            <p class="context__note context__section-text">Nenhuma hipótese alternativa identificada nos dados disponíveis. Requer análise.</p>
+          }
+          <div class="risk__ai-controls">
+            <span class="ledger__watson-icon" aria-hidden="true">✦</span>
+            <span>Explore outra explicação para os sinais da conta.</span>
+            <button type="button" class="btn btn--primary" [disabled]="view.busy" (click)="action('generate')">
+              {{ view.busy ? 'Gerando…' : 'Gerar hipótese com SafeOne AI' }}
+            </button>
+          </div>
+          <div class="risk__ai-result" role="status" aria-live="polite">
+            {{ view.busy ? 'SafeOne AI está analisando a conta…' : view.hypothesis }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
