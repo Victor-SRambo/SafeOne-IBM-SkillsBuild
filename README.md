@@ -1,5 +1,9 @@
 # SafeOne
 
+![Tela inicial com a fila de contas do SafeOne](docs/images/console-inicial.png)
+
+![Grafo de investigação com contas conectadas e o assistente SafeOne AI](docs/images/grafo-investigacao.png)
+
 O SafeOne é uma plataforma de apoio à investigação de fraudes em pagamentos. Ela reúne
 informações de contas e transações para ajudar analistas a identificar padrões suspeitos,
 examinar conexões e registrar decisões.
