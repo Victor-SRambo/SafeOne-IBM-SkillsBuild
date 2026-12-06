@@ -4,13 +4,13 @@ Ferramentas Python e configuração dos agentes do SafeOne no watsonx Orchestrat
 de Frankfurt, eu-de). É a versão do projeto usada no hackathon: as ferramentas rodam dentro do
 Orchestrate, com dados sintéticos recriados a cada chamada, sem depender de servidor externo.
 
-| Arquivo | O que é |
-| --- | --- |
-| `safeone_tools.py` | As 7 ferramentas que os agentes chamam |
-| `requirements.txt` | Dependência das ferramentas (ADK 2.19.1) |
-| `agentes/*.yaml` | Configuração exportada dos 6 agentes: instruções, ferramentas e colaboradores |
+| Arquivo                  | O que é                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `safeone_tools.py`       | As 7 ferramentas que os agentes chamam                                             |
+| `requirements.txt`       | Dependência das ferramentas (ADK 2.19.1)                                           |
+| `agentes/*.yaml`         | Configuração exportada dos 6 agentes: instruções, ferramentas e colaboradores      |
 | `testes/rodar_testes.py` | Roda os 7 testes do plano e o roteiro da demo no Orchestrate e avalia as respostas |
-| `testes/verificar.py` | Avalia uma rodada já gravada |
+| `testes/verificar.py`    | Avalia uma rodada já gravada                                                       |
 
 ## Preparar o ambiente (uma vez)
 
@@ -48,23 +48,23 @@ A importação muda só o rascunho (Draft), que é o que o chat de Preview e os 
 a mudança chegar à tela de Chat do Orchestrate, publique de novo, também com os colaboradores
 antes do SafeOne:
 
-```powershell
+````powershell
 orchestrate agents deploy -n <nome interno>
 ``` Se alguém mudar um agente pela interface, exporte de novo para manter
 esta pasta em dia:
 
 ```powershell
 orchestrate agents export -n <nome interno> -k native --agent-only -o agentes/<arquivo>.yaml
-```
+````
 
-| Agente | Nome interno | Arquivo |
-| --- | --- | --- |
-| SafeOne (orquestrador) | `Untitled_Agent_1_0064CN` | `safeone.yaml` |
-| Sentinela | `Untitled_Agent_1_9191dJ` | `sentinela.yaml` |
-| Investigador | `Untitled_Agent_1_8886Mx` | `investigador.yaml` |
-| Decisão | `Untitled_Agent_1_1131mk` | `decisao.yaml` |
-| Comunicação | `Untitled_Agent_1_3255VF` | `comunicacao.yaml` |
-| Aprendizado | `Untitled_Agent_1_73025U` | `aprendizado.yaml` |
+| Agente                 | Nome interno              | Arquivo             |
+| ---------------------- | ------------------------- | ------------------- |
+| SafeOne (orquestrador) | `Untitled_Agent_1_0064CN` | `safeone.yaml`      |
+| Sentinela              | `Untitled_Agent_1_9191dJ` | `sentinela.yaml`    |
+| Investigador           | `Untitled_Agent_1_8886Mx` | `investigador.yaml` |
+| Decisão                | `Untitled_Agent_1_1131mk` | `decisao.yaml`      |
+| Comunicação            | `Untitled_Agent_1_3255VF` | `comunicacao.yaml`  |
+| Aprendizado            | `Untitled_Agent_1_73025U` | `aprendizado.yaml`  |
 
 ## Rodar os testes
 

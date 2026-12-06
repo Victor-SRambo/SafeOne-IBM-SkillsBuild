@@ -7,4 +7,9 @@ venv/
 .pytest_cache/
 .idea/
 .vscode/
-orchestrate/testes/resultados/
+backend/orchestrate/testes/resultados/
+
+# Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/

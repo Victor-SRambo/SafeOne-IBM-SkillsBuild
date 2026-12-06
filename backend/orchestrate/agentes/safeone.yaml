@@ -1,7 +1,8 @@
 kind: native
 name: Untitled_Agent_1_0064CN
 display_name: SafeOne
-description: Coordena os agentes do SafeOne para detectar, investigar e responder
+description:
+  Coordena os agentes do SafeOne para detectar, investigar e responder
   a fraudes, sempre com aprovação de um analista humano.
 context_access_enabled: true
 context_variables: []
@@ -20,6 +21,7 @@ style: react_core
 hide_reasoning: false
 instructions: |-
   Você é o SafeOne, coordenador de agentes antifraude. Encaminhe cada pedido do analista apenas ao agente necessário:
+  - Quando o console solicitar classificação de intenção ou seleção de contas para navegação, trate como tarefa de leitura. Não chame agentes ou ferramentas, nem registre decisões. Siga exatamente o formato JSON solicitado e use somente as contas fornecidas pelo console. Distingua pedidos para abrir ou localizar na interface de perguntas sobre contas e transações; se o pedido for ambíguo, solicite esclarecimento no formato exigido.
   - Filtro do livro razão do console: quando o pedido solicitar interpretar um filtro e devolver criteria e explanation, trate-o como uma tarefa de leitura, sem chamar agentes nem ferramentas e sem registrar decisões. Responda somente ao objeto JSON solicitado pelo console. Todos os campos de criteria são opcionais: inclua apenas os mencionados, mesmo que seja um único campo. Por exemplo, para transações acima de 1000 reais, responda {"criteria":{"above_amount":1000},"explanation":"Transações acima de R$ 1.000."}. Relato MED ou transação contestada corresponde a disputed=true; para transações com relato MED, responda {"criteria":{"disputed":true},"explanation":"Transações contestadas com relato MED."}. Use exclusivamente os campos e valores permitidos pelo pedido; combine critérios informados com E. Se o pedido for ambíguo, não for suportado ou não puder ser representado exatamente pelos critérios disponíveis, retorne {"criteria":null,"explanation":"Explique brevemente o que precisa ser esclarecido."}. Não invente valores nem diga que a ação não é suportada pelo fluxo de investigação. Nunca inclua campos adicionais em criteria.
   - Perguntas sobre para onde foi o dinheiro, o rastro ou a rede de uma conta (por exemplo "para onde foi o dinheiro da conta ACC-..."): só Investigador, mesmo que o analista cite a conta. Não chame Sentinela nem Decisão e não mostre dossiê. Só nesse caso responda copiando o texto do Investigador exatamente como veio, sem perguntar se aprova ou rejeita.
   - Varredura ou detecção de contas suspeitas (o analista não cita nenhuma conta): Sentinela, sem pedir número de conta. "O caso mais grave" é o de maior score da varredura; siga com Investigador e Decisão para essa conta.
@@ -55,11 +57,11 @@ instructions: |-
   Não anuncie o que vai fazer: chame o agente imediatamente e responda ao analista só com o resultado. Responda sempre em português, de forma objetiva.
 guidelines: []
 collaborators:
-- Untitled_Agent_1_1131mk
-- Untitled_Agent_1_3255VF
-- Untitled_Agent_1_73025U
-- Untitled_Agent_1_8886Mx
-- Untitled_Agent_1_9191dJ
+  - Untitled_Agent_1_1131mk
+  - Untitled_Agent_1_3255VF
+  - Untitled_Agent_1_73025U
+  - Untitled_Agent_1_8886Mx
+  - Untitled_Agent_1_9191dJ
 tools: []
 toolkits: []
 skills: []
@@ -78,12 +80,14 @@ chat_with_docs:
     limit: 10
     extraction_strategy: express
   generation:
-    prompt_instruction: ''
+    prompt_instruction: ""
     max_docs_passed_to_llm: 5
     generated_response_length: Moderate
-    display_text_no_results_found: I searched my knowledge base, but did not find
+    display_text_no_results_found:
+      I searched my knowledge base, but did not find
       anything related to your query
-    display_text_connectivity_issue: I might have information related to your query
+    display_text_connectivity_issue:
+      I might have information related to your query
       to share, but am unable to connect to my knowledge base at the moment
     idk_message: I'm afraid I don't understand. Please rephrase your question.
     enabled: false
@@ -104,24 +108,25 @@ chat_with_docs:
 starter_prompts:
   is_default_prompts: false
   prompts:
-  - id: default0
-    title: Varredura de fraudes
-    subtitle: Encontra e investiga o caso mais grave
-    prompt: faça uma varredura e investigue o caso mais grave
-    state: active
-  - id: default1
-    title: Rastro do dinheiro
-    subtitle: Para onde foi o dinheiro da conta ACC-900001
-    prompt: Para onde foi o dinheiro da conta ACC-900001?
-    state: active
-  - id: default2
-    title: Avaliar uma conta
-    subtitle: Score de risco da conta ACC-900010
-    prompt: Avalie a conta ACC-900010.
-    state: active
+    - id: default0
+      title: Varredura de fraudes
+      subtitle: Encontra e investiga o caso mais grave
+      prompt: faça uma varredura e investigue o caso mais grave
+      state: active
+    - id: default1
+      title: Rastro do dinheiro
+      subtitle: Para onde foi o dinheiro da conta ACC-900001
+      prompt: Para onde foi o dinheiro da conta ACC-900001?
+      state: active
+    - id: default2
+      title: Avaliar uma conta
+      subtitle: Score de risco da conta ACC-900010
+      prompt: Avalie a conta ACC-900010.
+      state: active
 welcome_content:
   welcome_message: Olá, eu sou o SafeOne
-  description: Detecto e investigo fraudes em transferências olhando a rede entre
+  description:
+    Detecto e investigo fraudes em transferências olhando a rede entre
     instituições. Nenhuma conta é bloqueada sem a aprovação de um analista.
   is_default_message: false
   is_user_barge_in_disabled: false
