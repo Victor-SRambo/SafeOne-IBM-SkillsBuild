@@ -1,0 +1,29 @@
+<header class="account-lookup__header">
+  <span class="account-lookup__title">Consulta de Contas</span>
+</header>
+
+<button
+    type="button"
+    class="account-lookup__toggle"
+    (click)="graph.toggleQuery()"
+    [attr.aria-expanded]="!graph.isQueryCollapsed()"
+    aria-controls="zone-query"
+    [attr.aria-label]="graph.isQueryCollapsed() ? 'Abrir triagem' : 'Fechar triagem'"
+    [title]="graph.isQueryCollapsed() ? 'Abrir triagem' : 'Fechar triagem'"
+  >
+    {{ graph.isQueryCollapsed() ? '›' : '‹' }}
+</button>
+
+<div class="account-lookup__tabs" role="tablist">
+  <button type="button" role="tab" class="account-lookup__tab" [class.active]="getActiveTab() === 'queue'" (click)="setActiveTab('queue')" [attr.aria-selected]="getActiveTab() === 'queue'">
+    Fila Priorizada
+    <span class="account-lookup__account-count">{{ consoleView.queueCount() }}</span>
+  </button>
+  <button type="button" role="tab" class="account-lookup__tab" [class.active]="getActiveTab() === 'search'" (click)="setActiveTab('search')" [attr.aria-selected]="getActiveTab() === 'search'">
+    Consulta Livre
+    <span class="account-lookup__account-count">{{ consoleView.directoryCount() }}</span>
+  </button>
+</div>
+
+<div app-priority-queue [active]="getActiveTab() === 'queue'"></div>
+<div app-default-queue [active]="getActiveTab() === 'search'"></div>
