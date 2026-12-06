@@ -1,0 +1,28 @@
+.decision-review {
+  &__review {
+    margin: 10px 14px 14px;
+    padding: 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    font-size: 12px;
+  }
+
+  &__review[hidden] {
+    display: none;
+  }
+
+  &__review ul {
+    padding-left: 18px;
+  }
+}
+
+.decision-review__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:host {
+  display: contents;
+}
