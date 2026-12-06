@@ -1,0 +1,54 @@
+@if (data(); as view) {
+  <div class="context__body inspector__scroll">
+    <div class="inspector__card">
+      @if (view.hasLayers) {
+        <div class="ep__box ep__calc context__calculated">
+          <div class="ep__head">
+            <span class="epistemic--badge epistemic--calc">ƒ Estimativa de retenção na cadeia</span>
+          </div>
+          <div class="context__section-content">
+            <div class="context__map-bar">
+              <svg class="cascade__bar-track" viewBox="0 0 100 1" preserveAspectRatio="none" role="img" aria-label="Estimativa de retenção na cadeia">
+                @for (segment of view.segments; track $index) {
+                  <rect [attr.x]="segmentOffset(view.segments, $index)" y="0" [attr.width]="segment.width" height="1" [attr.fill]="segment.color">
+                    <title>{{ segment.label }}</title>
+                  </rect>
+                }
+              </svg>
+            </div>
+            <table class="context__table">
+              <tbody>
+                @for (row of view.retained; track $index) {
+                  <tr>
+                    <th scope="row">{{ row.label }}</th>
+                    <td>{{ row.value }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+      <div class="ep__box ep__box--fact context__facts">
+        <div class="ep__head">
+          <span class="epistemic--badge epistemic--fact">■ MED</span>
+        </div>
+        <div class="context__section-content">
+          <table class="context__table">
+            <tbody>
+              @for (row of view.rows; track row.label) {
+                <tr>
+                  <th scope="row">{{ row.label }}</th>
+                  <td>{{ row.value }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="context__note context__section-text">
+            Estimativas dependem da análise das transações e de saldo disponível. Registros de simulação não comprovam bloqueio ou devolução.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+}

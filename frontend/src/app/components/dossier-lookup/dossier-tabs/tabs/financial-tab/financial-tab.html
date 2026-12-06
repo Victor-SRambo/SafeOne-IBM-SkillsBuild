@@ -1,0 +1,36 @@
+@if (data(); as view) {
+  <div class="context__body inspector__scroll">
+    <div class="inspector__card">
+      <div class="ep__box ep__box--fact context__facts">
+        <div class="ep__head">
+          <span class="epistemic--badge epistemic--fact">■ Dados Concretos</span>
+        </div>
+        <table class="context__table">
+          <tbody>
+            @for (row of view.concrete; track row.label) {
+              <tr>
+                <th scope="row">{{ row.label }}</th>
+                <td>{{ row.value }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="ep__box ep__calc context__calculated">
+        <div class="ep__head">
+          <span class="epistemic--badge epistemic--calc">ƒ Dados Calculados</span>
+        </div>
+        <table class="context__table">
+          <tbody>
+            @for (row of view.calculated; track row.label) {
+              <tr>
+                <th scope="row">{{ row.label }}</th>
+                <td>{{ row.value }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}
