@@ -1,9 +1,22 @@
-# SafeOne API
+# SafeOne
 
-Serviços que os agentes do SafeOne chamam como ferramentas no **watsonx Orchestrate**, para
-identificar, prevenir e responder a fraudes em pagamentos olhando o padrão **de rede**: uma
-conta que recebe de 14 instituições em duas horas parece normal para cada banco isoladamente,
-mas o desenho aparece quando se soma o que todos veem.
+O SafeOne é uma plataforma de apoio à investigação de fraudes em pagamentos. Ela reúne
+informações de contas e transações para ajudar analistas a identificar padrões suspeitos,
+examinar conexões e registrar decisões.
+
+O projeto combina uma interface Angular, serviços em Python e integrações com o IBM watsonx.
+Os dados de exemplo permitem explorar o fluxo localmente.
+
+## Funcionalidades
+
+- Consulta de contas e fila de casos priorizados.
+- Grafo interativo para explorar relações entre contas e transações.
+- Dossiê com movimentações, sinais de risco e informações financeiras.
+- Ferramentas para revisar decisões, gerar relatórios e registrar ações.
+- Assistente conectado ao watsonx Orchestrate, quando configurado.
+- API e ferramentas para apoiar as etapas da investigação.
+
+## Fluxo de investigação
 
 ```
 Sentinela ──► Investigador ──► Decisão ──► [ANALISTA APROVA] ──► Resposta ──► Comunicação
@@ -11,14 +24,52 @@ Sentinela ──► Investigador ──► Decisão ──► [ANALISTA APROVA] 
     └────────────────────────────── Aprendizado ◄── feedback do analista ◄─────────┘
 ```
 
-**Nenhuma conta é bloqueada e nenhum valor é devolvido sem aprovação humana.** Isso é
-garantido na própria API: as ações nascem `proposed`, e só a chave de analista executa.
+Na API, as ações nascem como propostas e a decisão exige a chave de analista.
 
-## Rodar localmente
+## Executar localmente
+
+### Pré-requisitos
+
+- Python 3.12 e `pip`.
+- Node.js e npm compatíveis com as dependências do Angular em `frontend/package.json`.
+
+### Console de investigação
+
+Na raiz do projeto, inicie o servidor do console:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+cd backend
+uvicorn console.server:app --reload --port 8090
+```
+
+Em outro terminal, também a partir da raiz, inicie a interface:
+
+```bash
+cd frontend
+npm ci
+npm start
+```
+
+Acesse [http://localhost:4200](http://localhost:4200). Durante o desenvolvimento, o
+frontend encaminha as chamadas `/api` ao servidor do console na porta 8090. Para servir
+o frontend pelo próprio console, execute `npm run build` em `frontend/` antes de iniciar
+o servidor e acesse [http://localhost:8090](http://localhost:8090).
+
+O assistente do console usa as variáveis descritas em `backend/console/.env.example`.
+Copie o arquivo para `backend/console/.env` e configure a integração quando quiser usar
+o watsonx Orchestrate.
+
+### API dos agentes
+
+A API é um serviço separado do servidor do console. Para executá-la, a partir da raiz:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install -r backend/requirements.txt
+cd backend
 cp .env.example .env
 uvicorn app.main:app --reload --port 8080
 ```
@@ -27,7 +78,8 @@ No Windows (PowerShell):
 
 ```powershell
 python -m venv .venv; .\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
+pip install -r backend/requirements.txt
+cd backend
 Copy-Item .env.example .env
 uvicorn app.main:app --reload --port 8080
 ```
@@ -36,65 +88,71 @@ Documentação interativa em http://localhost:8080/docs (clique em **Authorize**
 chaves `AGENT_API_KEY` / `ANALYST_API_KEY` do seu `.env`; sem `.env`, valem `dev-agent-key`
 e `dev-analyst-key`). Na primeira execução o banco é populado com dados sintéticos.
 
-Testes: `pytest -q`
+### Testes
 
+Execute os testes do frontend a partir de `frontend/`:
+
+```bash
+npm test
+```
+
+Para testar a API e o console, ative o ambiente virtual e execute a partir de `backend/`:
+
+```bash
+python -m pytest tests -q
+python -m unittest discover -s console -p 'test_*.py' -q
+```
+
+## Estrutura do projeto
+
+```text
+frontend/             Interface Angular, componentes e testes
+backend/app/          API FastAPI, modelos, rotas e serviços
+backend/console/      Servidor e lógica do console de investigação
+backend/orchestrate/  Agentes e ferramentas para watsonx Orchestrate
+backend/scripts/      Scripts auxiliares, incluindo exportação OpenAPI
+backend/tests/        Testes da API
+```
 
 ## Ferramentas por agente
 
-| Agente | operationId | Rota |
-|---|---|---|
-| Sentinela | `ingest_transaction` | `POST /transactions` |
-| | `open_dispute` | `POST /disputes` |
-| | `scan_recent_activity` | `POST /monitoring/scan` |
-| | `score_account` | `GET /accounts/{id}/risk` |
-| | `get_account`, `list_transactions` | `GET /accounts/{id}`, `GET /transactions` |
-| Investigador | `list_cases`, `get_case` | `GET /cases`, `GET /cases/{id}` |
-| | `investigate_case` | `GET /cases/{id}/investigation` |
-| | `get_account_network` | `GET /accounts/{id}/network` |
-| Decisão | `build_case_dossier` | `POST /cases/{id}/dossier` |
-| Resposta (analista) | `decide_case` | `POST /cases/{id}/decision` |
-| Comunicação | `notify_parties`, `list_notifications` | `POST/GET /cases/{id}/notifications` |
-| Aprendizado (analista) | `submit_feedback` | `POST /cases/{id}/feedback` |
-| Aprendizado | `get_signal_weights`, `get_metrics` | `GET /learning/weights`, `GET /metrics` |
+| Agente                 | operationId                            | Rota                                      |
+| ---------------------- | -------------------------------------- | ----------------------------------------- |
+| Sentinela              | `ingest_transaction`                   | `POST /transactions`                      |
+|                        | `open_dispute`                         | `POST /disputes`                          |
+|                        | `scan_recent_activity`                 | `POST /monitoring/scan`                   |
+|                        | `score_account`                        | `GET /accounts/{id}/risk`                 |
+|                        | `get_account`, `list_transactions`     | `GET /accounts/{id}`, `GET /transactions` |
+| Investigador           | `list_cases`, `get_case`               | `GET /cases`, `GET /cases/{id}`           |
+|                        | `investigate_case`                     | `GET /cases/{id}/investigation`           |
+|                        | `get_account_network`                  | `GET /accounts/{id}/network`              |
+| Decisão                | `build_case_dossier`                   | `POST /cases/{id}/dossier`                |
+| Resposta (analista)    | `decide_case`                          | `POST /cases/{id}/decision`               |
+| Comunicação            | `notify_parties`, `list_notifications` | `POST/GET /cases/{id}/notifications`      |
+| Aprendizado (analista) | `submit_feedback`                      | `POST /cases/{id}/feedback`               |
+| Aprendizado            | `get_signal_weights`, `get_metrics`    | `GET /learning/weights`, `GET /metrics`   |
 
 ### Como o score funciona
 
 Cinco sinais, cada um de 0 a 1 e sempre acompanhado da evidência em texto:
 
-| Sinal | Peso inicial | O que mede |
-|---|---|---|
-| `network_fan_in` | 35 | Instituições distintas de origem na janela (só visível na infraestrutura) |
-| `pass_through` | 25 | Quanto do que entrou já saiu |
-| `new_account` | 15 | Idade da conta |
-| `disputes` | 15 | Contestações em transferências recebidas |
-| `inbound_spike` | 10 | Entrada comparada ao histórico da própria conta |
+| Sinal            | Peso inicial | O que mede                                                                |
+| ---------------- | ------------ | ------------------------------------------------------------------------- |
+| `network_fan_in` | 35           | Instituições distintas de origem na janela (só visível na infraestrutura) |
+| `pass_through`   | 25           | Quanto do que entrou já saiu                                              |
+| `new_account`    | 15           | Idade da conta                                                            |
+| `disputes`       | 15           | Contestações em transferências recebidas                                  |
+| `inbound_spike`  | 10           | Entrada comparada ao histórico da própria conta                           |
 
 Score = média ponderada × 100. Acima de `CASE_THRESHOLD` (60) abre caso. No feedback, os
 sinais que pesaram no caso (valor ≥ 0,5) sobem 10% se era fraude e descem 10% se era falso
 positivo.
 
-## Deploy no IBM Cloud Code Engine
-
-```bash
-ibmcloud login --sso
-ibmcloud target -r us-south -g Default
-ibmcloud ce project create --name safeone
-ibmcloud ce application create --name safeone-api --build-source . --port 8080 \
-  --min-scale 1 \
-  --env AGENT_API_KEY=<gere-uma-chave> \
-  --env ANALYST_API_KEY=<gere-outra-chave>
-ibmcloud ce application get --name safeone-api   # mostra a URL pública
-```
-
-`--min-scale 1` evita que a aplicação escale para zero e perca o SQLite. Para persistência
-real, use IBM Cloud Databases for PostgreSQL e defina `DATABASE_URL`.
-
-Gere chaves fortes com `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
-
 ## Importar no watsonx Orchestrate
 
 ```bash
-PUBLIC_URL=https://<url-do-code-engine> python scripts/export_openapi.py
+cd backend
+PUBLIC_URL=https://sua-api.example.com python scripts/export_openapi.py
 ```
 
 Isso gera em `openapi/` a especificação completa (`safeone.yaml`) e uma por agente
@@ -107,10 +165,10 @@ documentação do ADK, que muda com frequência.
 Os agentes recebem só a **chave de agente**. `decide_case` e `submit_feedback` exigem a chave
 de analista e devem ficar na interface do analista, não com os agentes.
 
-## Estrutura
+## Detalhes da API
 
 ```
-app/
+backend/app/
   main.py              app FastAPI e inicialização
   config.py            variáveis de ambiente
   models.py            tabelas (contas, transferências, casos, ações, notificações...)
@@ -126,6 +184,6 @@ app/
     communication.py   Comunicação: mensagens
     learning.py        Aprendizado: ajuste de pesos e métricas
     watsonx.py         cliente watsonx.ai
-scripts/export_openapi.py
-tests/test_flow.py     fluxo completo, permissões, falso positivo
+backend/scripts/export_openapi.py
+backend/tests/test_flow.py     fluxo completo, permissões, falso positivo
 ```
