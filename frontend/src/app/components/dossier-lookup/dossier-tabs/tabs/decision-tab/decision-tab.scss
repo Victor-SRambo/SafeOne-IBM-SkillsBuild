@@ -1,0 +1,218 @@
+@use '../../../dossier-shared' as shared;
+
+@include shared.decision-layout;
+
+@include shared.content;
+
+.decision-view__section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.decision-view__section .decision__body[data-decision-panel='actions']:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+}
+
+.decision {
+  &__actions-table {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+  }
+
+  &__actions-table .forensic__table {
+    table-layout: fixed;
+    font-size: 11px;
+  }
+}
+
+.decision__actions-table .forensic__table th,
+.decision__actions-table .forensic__table td {
+  padding: 7px 4px;
+  overflow-wrap: anywhere;
+}
+
+.decision__actions-table .forensic__table th:first-child,
+.decision__actions-table .forensic__table td:first-child {
+  text-align: center;
+}
+
+.decision-view__section [data-decision-panel][hidden] {
+  display: none;
+}
+
+.decision {
+  &__ai {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  &__ai-actions {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    white-space: normal;
+  }
+
+  &__ai-actions li {
+    margin: 2px 0;
+  }
+}
+
+.decision-view__section .decision__form-grid {
+  grid-template-columns: 1fr;
+}
+
+.decision {
+  &__report-count {
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+
+  &__report-count strong {
+    color: var(--text-primary);
+  }
+
+  &__report-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 600;
+  }
+
+  &__report-input {
+    min-height: 116px;
+    margin-top: 8px;
+    cursor: text;
+  }
+
+  &__report-input:empty::before {
+    content: attr(data-placeholder);
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  &__report-input:focus {
+    outline: 2px solid var(--blue-500);
+    outline-offset: 1px;
+  }
+
+  &__report-preview {
+    padding: 16px 18px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 12.5px;
+    line-height: 1.65;
+    text-align: justify;
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+  }
+
+  &__report-preview[hidden] {
+    display: none;
+  }
+
+  &__report-preview h4 {
+    margin: 16px 0 6px;
+    color: var(--text-primary);
+    font-size: 13px;
+    text-align: left;
+  }
+
+  &__report-preview h4:first-child {
+    margin-top: 0;
+  }
+
+  &__report-preview p {
+    margin: 7px 0;
+  }
+
+  &__report-preview ul {
+    margin: 6px 0;
+    padding-left: 20px;
+  }
+
+  &__report-preview li {
+    margin: 4px 0;
+  }
+
+  &__report-preview table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    text-align: left;
+  }
+}
+
+.decision__report-preview th,
+.decision__report-preview td {
+  border: 1px solid var(--border-subtle);
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+.decision {
+  &__report-preview th {
+    background: var(--bg-subtle);
+  }
+
+  &__select-controls {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-left: 10px;
+  }
+}
+
+.decision-view__section .decision__sim-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px 12px;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.decision-view__section .decision__sim-strip > div {
+  min-width: 0;
+}
+
+.decision-view__section .decision__select-controls {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.decision-view__section .decision__select-controls button,
+.decision-view__section .decision__sim-values {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.decision {
+  &__justification {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  &__status:not(:empty) {
+    padding: 8px 14px;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+
+  &__status.decision__status--error {
+    color: var(--red-600);
+  }
+}
+
+app-decision-tab {
+  display: contents;
+}

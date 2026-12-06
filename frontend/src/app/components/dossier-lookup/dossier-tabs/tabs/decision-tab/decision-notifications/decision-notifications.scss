@@ -1,0 +1,18 @@
+@use '../../../../dossier-shared' as shared;
+
+@include shared.controls-and-tables;
+
+:host {
+  display: contents;
+}
+
+.decision-notifications {
+  &__notifications-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  &__notice-message {
+    margin-top: 3px;
+  }
+}

@@ -1,0 +1,46 @@
+@use '../../../../dossier-shared' as shared;
+
+@include shared.controls-and-tables;
+
+@include shared.decision-layout;
+
+@include shared.ai-indicators;
+@include shared.subtabs;
+
+:host {
+  display: contents;
+}
+
+.decision-actions {
+  &__empty-actions {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
+  &__action-column {
+    &--1 {
+      width: 7%;
+    }
+    &--2 {
+      width: 13%;
+    }
+    &--3 {
+      width: 28%;
+    }
+    &--4 {
+      width: 31%;
+    }
+    &--5 {
+      width: 21%;
+    }
+  }
+
+  &__amount {
+    &--block {
+      color: var(--green-600);
+    }
+    &--return {
+      color: var(--blue-600);
+    }
+  }
+}
