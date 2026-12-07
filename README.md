@@ -1,63 +1,65 @@
 # SafeOne
 
-**Investigações de fraude mais claras, da primeira análise à decisão.**
+English | [Português](README.pt-BR.md)
 
-O SafeOne é uma plataforma de apoio à investigação de fraudes em pagamentos. Ela reúne
-contas, transações e sinais de risco em uma interface para ajudar analistas a identificar
-padrões suspeitos, explorar conexões e registrar decisões.
+**Clearer fraud investigations, from initial analysis to decision.**
+
+SafeOne is a platform that supports payment fraud investigations. It brings accounts,
+transactions, and risk signals together in one interface to help analysts identify suspicious
+patterns, explore connections, and record decisions.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/console-inicial.png" alt="Tela inicial do SafeOne com a fila de contas" width="100%"><br><strong>Fila de investigação</strong></td>
-    <td align="center"><img src="docs/images/grafo-investigacao.png" alt="Grafo de investigação com contas conectadas e assistente SafeOne AI" width="100%"><br><strong>Grafo de conexões</strong></td>
+    <td align="center"><img src="docs/images/console-inicial.png" alt="SafeOne home screen showing the account queue" width="100%"><br><strong>Investigation queue</strong></td>
+    <td align="center"><img src="docs/images/grafo-investigacao.png" alt="Investigation graph with connected accounts and the SafeOne AI assistant" width="100%"><br><strong>Connection graph</strong></td>
   </tr>
 </table>
 
-O projeto combina **Angular**, **Python** e integrações com o **IBM watsonx Orchestrate**.
-Dados sintéticos permitem explorar o fluxo localmente, sem depender da integração com o assistente.
+The project combines **Angular**, **Python**, and integrations with **IBM watsonx Orchestrate**.
+Synthetic data makes it possible to explore the workflow locally without connecting the assistant.
 
-## Sobre o projeto
+## About the project
 
-O SafeOne nasceu de um trabalho em equipe desenvolvido ao longo de um programa de três meses
-do **IBM SkillsBuild**. A proposta foi criar uma solução que apoiasse a investigação de fraudes
-em pagamentos, reunindo dados e ferramentas para auxiliar o trabalho de analistas.
+SafeOne was developed by a team during a three-month **IBM SkillsBuild** program. The goal
+was to create a solution that supports payment fraud investigations by bringing together data
+and tools for analysts.
 
-Ao final do programa, o SafeOne foi um dos **cinco projetos da UFRGS selecionados para
-apresentação no Instituto Caldeira**.
+At the end of the program, SafeOne was one of **five UFRGS projects selected to present at
+Instituto Caldeira**.
 
-## Funcionalidades
+## Features
 
-- **Priorize casos:** consulte contas e acompanhe a fila de investigação.
-- **Explore conexões:** navegue por um grafo interativo de contas e transações.
-- **Analise evidências:** reúna movimentações, sinais de risco e dados financeiros em um dossiê.
-- **Registre decisões:** revise casos, gere relatórios e acompanhe as ações do analista.
-- **Converse com o assistente:** utilize a integração com watsonx Orchestrate quando configurada.
-- **Integre agentes:** use a API e as ferramentas que apoiam as etapas da investigação.
+- **Prioritize cases:** browse accounts and follow the investigation queue.
+- **Explore connections:** navigate an interactive graph of accounts and transactions.
+- **Analyze evidence:** bring transactions, risk signals, and financial data into a case dossier.
+- **Record decisions:** review cases, generate reports, and follow analyst actions.
+- **Chat with the assistant:** use the watsonx Orchestrate integration when configured.
+- **Integrate agents:** use the API and tools that support the investigation stages.
 
-## Fluxo de investigação
+## Investigation workflow
 
-O **SafeOne** coordena cinco agentes especializados: Sentinela, Investigador, Decisão,
-Comunicação e Aprendizado.
+**SafeOne** coordinates five specialized agents: Sentinela, Investigador, Decisão,
+Comunicação, and Aprendizado.
 
+```text
+Sentinela ──► Investigador ──► Decisão ──► [ANALYST APPROVES OR REJECTS] ──► Comunicação
+    ▲                                                                          │
+    └────────────────────────── Aprendizado ◄── analyst feedback ◄─────────────┘
 ```
-Sentinela ──► Investigador ──► Decisão ──► [ANALISTA APROVA OU REJEITA] ──► Comunicação
-    ▲                                                                           │
-    └─────────────────────────── Aprendizado ◄── feedback do analista ◄─────────┘
-```
 
-Na demonstração com o watsonx Orchestrate, a decisão segue a aprovação explícita do analista.
-A API FastAPI é uma implementação separada e também oferece rotas para o fluxo de investigação.
+In the watsonx Orchestrate demonstration, decisions require explicit analyst approval.
+The FastAPI API is a separate implementation that also provides investigation workflow routes.
 
 ## Installation
 
-### Pré-requisitos
+### Prerequisites
 
-- Python 3.12 e `pip`.
-- Node.js e npm compatíveis com as dependências em `frontend/package.json`.
+- Python 3.12 and `pip`.
+- Node.js and npm compatible with the dependencies in `frontend/package.json`.
 
-### 1. Prepare o ambiente Python
+### 1. Prepare the Python environment
 
-Na raiz do projeto, crie o ambiente virtual e instale as dependências do backend:
+From the project root, create a virtual environment and install the backend dependencies:
 
 ```bash
 python -m venv .venv
@@ -65,25 +67,25 @@ source .venv/bin/activate
 pip install -r backend/requirements.txt
 ```
 
-No Windows, ative o ambiente com `.\.venv\Scripts\Activate.ps1` no PowerShell.
+On Windows, activate the environment in PowerShell with `.\.venv\Scripts\Activate.ps1`.
 
-### 2. Inicie a API da interface
+### 2. Start the interface API
 
-O frontend Angular precisa desta API FastAPI para carregar os dados da investigação.
-Com o ambiente virtual ativo, execute:
+The Angular frontend needs this FastAPI service to load investigation data. With the virtual
+environment active, run:
 
 ```bash
 cd backend
 uvicorn console.server:app --reload --port 8090
 ```
 
-Para configurar o assistente com o watsonx Orchestrate, copie
-`backend/console/.env.example` para `backend/console/.env` e preencha as variáveis.
-Essa configuração é necessária apenas para usar a integração com o assistente.
+To configure the assistant with watsonx Orchestrate, copy `backend/console/.env.example` to
+`backend/console/.env` and fill in the variables. This configuration is needed only for the
+assistant integration.
 
-### 3. Inicie o frontend
+### 3. Start the frontend
 
-Em outro terminal, a partir da raiz do projeto:
+In another terminal, from the project root:
 
 ```bash
 cd frontend
@@ -91,73 +93,75 @@ npm ci
 npm start
 ```
 
-Acesse [http://localhost:4200](http://localhost:4200). Em desenvolvimento, as chamadas
-`/api` são encaminhadas à API da interface na porta 8090.
+Open [http://localhost:4200](http://localhost:4200). During development, `/api` requests are
+forwarded to the interface API on port 8090.
 
-Para servir a interface pelo próprio servidor Python, execute `npm run build` em
-`frontend/`, inicie o servidor e acesse [http://localhost:8090](http://localhost:8090).
+To serve the interface through the Python server, run `npm run build` in `frontend/` before
+starting the server, then open [http://localhost:8090](http://localhost:8090).
 
-### Testes
+### Tests
 
-Execute os testes do frontend a partir de `frontend/`:
+Run the frontend tests from `frontend/`:
 
 ```bash
 npm test
 ```
 
-Para testar a API e o servidor da interface, ative o ambiente virtual e execute a partir de `backend/`:
+To test the API and interface server, activate the virtual environment and run the following
+from `backend/`:
 
 ```bash
 python -m pytest tests -q
 python -m unittest discover -s console -p 'test_*.py' -q
 ```
 
-## Estrutura do projeto
+## Project structure
 
 ```text
 SafeOne/
 ├── backend/
-│   ├── app/              API FastAPI, modelos, rotas e serviços
-│   ├── console/          Servidor e lógica usados pela interface Angular
-│   ├── orchestrate/      Agentes e ferramentas para watsonx Orchestrate
-│   ├── scripts/          Scripts auxiliares e exportação OpenAPI
-│   └── tests/            Testes da API
+│   ├── app/              FastAPI API, models, routes, and services
+│   ├── console/          Server and logic used by the Angular interface
+│   ├── orchestrate/      Agents and tools for watsonx Orchestrate
+│   ├── scripts/          Utility scripts and OpenAPI export
+│   └── tests/            API tests
 ├── frontend/
-│   ├── src/              Interface Angular e componentes
-│   └── test/             Testes do frontend
+│   ├── src/              Angular interface and components
+│   └── test/             Frontend tests
 ├── docs/
-│   └── images/           Imagens do projeto
-├── Dockerfile            Imagem da API
-├── Dockerfile.console    Imagem do servidor da interface
-└── README.md
+│   └── images/           Project images
+├── Dockerfile            API image
+├── Dockerfile.console    Interface server image
+├── README.md             English documentation
+└── README.pt-BR.md       Portuguese documentation
 ```
 
-## Agentes
+## Agents
 
-| Agente | Função |
+| Agent | Role |
 | --- | --- |
-| SafeOne | Coordena os agentes especializados e encaminha os pedidos. |
-| Sentinela | Identifica contas com atividade suspeita e avalia sinais de risco. |
-| Investigador | Reúne conexões entre contas e acompanha o caminho das transferências. |
-| Decisão | Monta o dossiê e apresenta o efeito da decisão do analista. |
-| Comunicação | Prepara mensagens ao titular da conta e às vítimas. |
-| Aprendizado | Demonstra como o feedback ajustaria os pesos dos sinais. |
+| SafeOne | Coordinates the specialized agents and routes requests. |
+| Sentinela | Identifies accounts with suspicious activity and assesses risk signals. |
+| Investigador | Gathers connections between accounts and follows the path of transfers. |
+| Decisão | Builds the dossier and presents the effects of the analyst's decision. |
+| Comunicação | Prepares messages for the account holder and victims. |
+| Aprendizado | Demonstrates how feedback would adjust signal weights. |
 
-Na versão de demonstração, os dados são recriados a cada chamada; decisões e ajustes de
-feedback não são persistidos entre chamadas. A confirmação humana é orientada pelo fluxo e
-pelas instruções dos agentes. A API separada implementa controle de acesso por chave para
-suas próprias operações de decisão e feedback.
+In the demonstration, data is recreated on each call; decisions and feedback weight adjustments
+are not persisted between calls. Human confirmation is guided by the workflow and agent
+instructions. The separate API implements key-based access control for its own decision and
+feedback operations.
 
-## Como o score funciona
+## How the score works
 
-| Sinal            | Peso inicial | O que mede                                                                |
-| ---------------- | ------------ | ------------------------------------------------------------------------- |
-| `network_fan_in` | 35           | Instituições distintas de origem na janela (só visível na infraestrutura) |
-| `pass_through`   | 25           | Quanto do que entrou já saiu                                              |
-| `new_account`    | 15           | Idade da conta                                                            |
-| `disputes`       | 15           | Contestações em transferências recebidas                                  |
-| `inbound_spike`  | 10           | Entrada comparada ao histórico da própria conta                           |
+| Signal | Initial weight | What it measures |
+| --- | --- | --- |
+| `network_fan_in` | 35 | Distinct originating institutions in the time window (visible only at the infrastructure level) |
+| `pass_through` | 25 | How much of the incoming money has been sent out |
+| `new_account` | 15 | Account age |
+| `disputes` | 15 | Disputes on incoming transfers |
+| `inbound_spike` | 10 | Incoming volume compared with the account's history |
 
-O score combina os sinais de risco em uma escala de 0 a 100. A partir de 60, a conta é
-sinalizada para investigação. Na demonstração, o feedback mostra como os pesos dos sinais
-mais relevantes mudariam em casos de fraude ou falsos positivos, sem persistir o ajuste.
+The score combines risk signals on a scale from 0 to 100. At 60 or above, the account is
+flagged for investigation. In the demonstration, feedback shows how the weights of the most
+relevant signals would change for fraud cases or false positives, without persisting the changes.
