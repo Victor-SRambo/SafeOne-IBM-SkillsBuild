@@ -8,12 +8,7 @@ O SafeOne é uma plataforma de apoio à investigação de fraudes em pagamentos.
 contas, transações e sinais de risco em uma interface para ajudar analistas a identificar
 padrões suspeitos, explorar conexões e registrar decisões.
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/console-inicial.png" alt="Tela inicial do SafeOne com a fila de contas" width="100%"><br><strong>Fila de investigação</strong></td>
-    <td align="center"><img src="docs/images/grafo-investigacao.png" alt="Grafo de investigação com contas conectadas e assistente SafeOne AI" width="100%"><br><strong>Grafo de conexões</strong></td>
-  </tr>
-</table>
+![Grafo de investigação com contas conectadas e assistente SafeOne AI](docs/images/grafo-investigacao.png)
 
 O projeto combina **Angular**, **Python** e integrações com o **IBM watsonx Orchestrate**.
 Dados sintéticos permitem explorar o fluxo localmente, sem depender da integração com o assistente.
